@@ -28,6 +28,7 @@ data class SyncPayload(
     val practice: List<PracticeRecord> = emptyList(),
     val cards: List<CardSchedule> = emptyList(),
     val games: List<GameScore> = emptyList(),
+    val completedLessons: List<String> = emptyList(),
     val dailyXp: Map<String, Int> = emptyMap(),
     val activeDays: List<Long> = emptyList(),
     val frozenDays: List<Long> = emptyList(),
@@ -39,6 +40,7 @@ fun AppState.toPayload() = SyncPayload(
     practice = practice,
     cards = cards.values.toList(),
     games = games,
+    completedLessons = completedLessons.sorted(),
     dailyXp = dailyXp.mapKeys { it.key.toString() },
     activeDays = activeDays.toList(),
     frozenDays = frozenDays.toList(),
@@ -48,7 +50,7 @@ fun AppState.toPayload() = SyncPayload(
 /**
  * Merges what the server returned into local state. Rules (same as the server):
  * answers: one per day, earliest wins · cards: latest review wins · games: union by id ·
- * practice answers: union by id · XP per day: max · streak days: union.
+ * practice answers: union by id · lessons: union · XP per day: max · streak days: union.
  */
 fun AppState.mergeWith(remote: SyncPayload): AppState {
     val answersByDay = (answers + remote.answers)
@@ -70,6 +72,9 @@ fun AppState.mergeWith(remote: SyncPayload): AppState {
         practice = (practice + remote.practice).distinctBy { it.id }.sortedBy { it.at },
         cards = mergedCards,
         games = (games + remote.games).distinctBy { it.id }.sortedBy { it.at },
+        completedLessons = completedLessons + remote.completedLessons,
+        // Anything completed on any device has already been rewarded.
+        rewardedLessons = rewardedLessons + completedLessons + remote.completedLessons,
         dailyXp = mergedXp,
         activeDays = activeDays + remote.activeDays,
         frozenDays = frozenDays + remote.frozenDays,

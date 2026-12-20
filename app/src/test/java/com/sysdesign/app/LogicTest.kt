@@ -1,6 +1,15 @@
 package com.sysdesign.app
 
 import com.sysdesign.app.data.content.FlashcardDeck
+import com.sysdesign.app.data.content.LearnLibrary
+import com.sysdesign.app.data.content.QuestionReading
+import com.sysdesign.app.data.content.RoadmapLinks
+import com.sysdesign.app.data.model.ResourceKind
+import com.sysdesign.app.data.remote.CachedResource
+import com.sysdesign.app.data.remote.ResourceOrigin
+import com.sysdesign.app.data.remote.RoadmapCache
+import com.sysdesign.app.data.remote.RoadmapStore
+import com.sysdesign.app.domain.Lessons
 import com.sysdesign.app.data.content.QuestionBank
 import com.sysdesign.app.data.model.AnswerRecord
 import com.sysdesign.app.data.model.AppState
@@ -147,5 +156,96 @@ class LogicTest {
         val local = AppState(practice = listOf(practice("a", true, 1), practice("b", false, 2)))
         val remote = SyncPayload(practice = listOf(practice("b", false, 2), practice("c", true, 3)))
         assertEquals(listOf("p1", "p2", "p3"), local.mergeWith(remote).practice.map { it.id })
+    }
+
+    @Test fun learnLibraryIntegrityAndNavigation() {
+        val nodes = LearnLibrary.allNodes
+        assertTrue("Expected rich curriculum", nodes.size >= 25)
+        assertEquals(nodes.size, nodes.map { it.id }.toSet().size)
+        nodes.forEach { node ->
+            assertTrue("Summary blank on ${node.id}", node.summary.isNotBlank())
+            assertTrue("Missing free resources on ${node.id}", node.resources.isNotEmpty())
+            node.resources.forEach { r ->
+                assertTrue("Invalid URL ${r.url} on ${node.id}", r.url.startsWith("https://"))
+                assertTrue("Blank title on ${node.id}", r.title.isNotBlank())
+            }
+        }
+        val crumbs = LearnLibrary.breadcrumb("ai-rag").map { it.id }
+        assertEquals(listOf("system-design", "system-design-ai-era", "ai-rag"), crumbs)
+        val sysDesign = LearnLibrary.byId.getValue("system-design")
+        val (done, total) = LearnLibrary.progressOf(sysDesign, setOf("system-design", "ai-rag"))
+        assertEquals(2, done)
+        assertEquals(6, total)
+        assertTrue(LearnLibrary.search("kafka").any { it.id == "event-streaming" })
+    }
+
+    @Test fun mergeUnionsCompletedLessons() {
+        val local = AppState(completedLessons = setOf("system-design", "cap-theorem"))
+        val remote = SyncPayload(completedLessons = listOf("cap-theorem", "ai-rag"))
+        val merged = local.mergeWith(remote)
+        assertEquals(setOf("system-design", "cap-theorem", "ai-rag"), merged.completedLessons)
+    }
+
+    @Test fun lessonXpIsGivenOnlyOnce() {
+        var st = AppState()
+        st = Lessons.toggle(st, "cap-theorem", 10)
+        assertEquals(Xp.LESSON_COMPLETED, st.dailyXp[10])
+        repeat(5) {
+            st = Lessons.toggle(st, "cap-theorem", 10) // un-mark
+            st = Lessons.toggle(st, "cap-theorem", 10) // mark again
+        }
+        assertEquals(Xp.LESSON_COMPLETED, st.dailyXp.values.sum())
+        assertTrue("cap-theorem" in st.completedLessons)
+        // A lesson completed before the fix (no reward record) can't pay out again either.
+        val old = AppState(completedLessons = setOf("dns"))
+        val again = Lessons.toggle(Lessons.toggle(old, "dns", 10), "dns", 10)
+        assertEquals(0, again.dailyXp.values.sum())
+    }
+
+    @Test fun everyQuestionHasAReadMoreTopic() {
+        QuestionBank.all.forEach { q ->
+            assertTrue("No Learn topic for ${q.id}", QuestionReading.nodeFor(q.id) != null)
+        }
+        assertEquals(QuestionBank.all.map { it.id }.toSet(), QuestionReading.mappedQuestionIds)
+    }
+
+    @Test fun roadmapMappingPointsAtRealLearnTopics() {
+        assertTrue(RoadmapStore.allMappedNodesExist())
+        assertEquals("cap-theorem", RoadmapLinks.slugOf("cap-theorem@tcGdVQsCEobdV9hgOq3eG.md"))
+    }
+
+    @Test fun parsesRoadmapResourceLines() {
+        val md = """
+            # CAP Theorem
+
+            Some text with a [normal link](https://example.com) that isn't a resource.
+
+            - [@opensource@CAP FAQ](https://github.com/henryr/cap-faq)
+            - [@article@A plain english introduction](http://ksat.me/a-plain-english-introduction-to-cap-theorem)
+            - [@video@The CAP theorem](https://www.youtube.com/watch?v=k-Yaq8AHlFA)
+            - [@official@Docs page](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead)
+        """.trimIndent()
+        val res = RoadmapLinks.parseResources(md)
+        assertEquals(4, res.size)
+        assertEquals(listOf(ResourceKind.OPEN_SOURCE, ResourceKind.ARTICLE, ResourceKind.VIDEO, ResourceKind.OFFICIAL), res.map { it.kind })
+        assertEquals("CAP FAQ", res[0].title)
+        assertEquals("youtube.com", res[2].source)
+    }
+
+    @Test fun resourcesComeFromRoadmapWhenDownloaded() {
+        val node = LearnLibrary.byId.getValue("cap-theorem")
+        // Not downloaded yet: the node's own links, marked as a fallback.
+        val before = RoadmapStore.resourcesFor(node, RoadmapCache())
+        assertEquals(ResourceOrigin.FALLBACK, before.origin)
+        assertEquals(node.resources, before.items)
+        // Downloaded: exactly roadmap.sh's links, in roadmap order, without repeats.
+        val a = CachedResource("CAP FAQ", "https://github.com/henryr/cap-faq", "OPEN_SOURCE", "github.com")
+        val b = CachedResource("Video", "https://www.youtube.com/watch?v=k-Yaq8AHlFA", "VIDEO", "youtube.com")
+        val cache = RoadmapCache(mapOf("cap-theorem" to listOf(a, b), "eventual-consistency" to listOf(b)), fetchedAt = 1)
+        val after = RoadmapStore.resourcesFor(node, cache)
+        assertEquals(ResourceOrigin.ROADMAP, after.origin)
+        assertEquals(listOf(a.url, b.url), after.items.map { it.url })
+        // Topics roadmap.sh doesn't cover keep their own links.
+        assertEquals(ResourceOrigin.OWN, RoadmapStore.resourcesFor(LearnLibrary.byId.getValue("ai-rag"), cache).origin)
     }
 }

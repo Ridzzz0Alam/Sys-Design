@@ -41,6 +41,38 @@ data class BottleneckScenario(
     val why: String,
 )
 
+enum class ResourceKind(val label: String) {
+    ARTICLE("Article"),
+    VIDEO("Video"),
+    GUIDE("Guide"),
+    PAPER("Paper"),
+    OFFICIAL("Docs"),
+    COURSE("Course"),
+    OPEN_SOURCE("Open source"),
+    BOOK("Book"),
+    PODCAST("Podcast"),
+}
+
+data class LearnResource(
+    val title: String,
+    val url: String,
+    val kind: ResourceKind,
+    val source: String,
+)
+
+/** Recursive learning node: overview + free articles/videos + nested sub-topics. */
+data class LearnNode(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val topic: Topic,
+    val summary: String,
+    val keyPoints: List<String> = emptyList(),
+    val diagram: List<String> = emptyList(),
+    val resources: List<LearnResource> = emptyList(),
+    val children: List<LearnNode> = emptyList(),
+)
+
 @Serializable
 data class AnswerRecord(
     val day: Long,
@@ -122,6 +154,10 @@ data class AppState(
     val practice: List<PracticeRecord> = emptyList(),
     val cards: Map<String, CardSchedule> = emptyMap(),
     val games: List<GameScore> = emptyList(),
+    /** IDs of Learn topics/sub-topics the user marked as completed. */
+    val completedLessons: Set<String> = emptySet(),
+    /** Learn topics that have already given their XP, so un-marking and re-marking can't repeat it. */
+    val rewardedLessons: Set<String> = emptySet(),
     /** XP earned per epoch day. */
     val dailyXp: Map<Long, Int> = emptyMap(),
     val activeDays: Set<Long> = emptySet(),

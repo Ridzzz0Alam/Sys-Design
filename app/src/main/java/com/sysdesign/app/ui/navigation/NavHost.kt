@@ -46,6 +46,8 @@ import com.sysdesign.app.ui.screens.games.GamesScreen
 import com.sysdesign.app.ui.screens.games.MatchGameScreen
 import com.sysdesign.app.ui.screens.games.OrderGameScreen
 import com.sysdesign.app.ui.screens.home.HomeScreen
+import com.sysdesign.app.ui.screens.learn.LearnDetailScreen
+import com.sysdesign.app.ui.screens.learn.LearnHomeScreen
 import com.sysdesign.app.ui.screens.onboarding.OnboardingScreen
 import com.sysdesign.app.ui.screens.progress.ProgressScreen
 import com.sysdesign.app.ui.screens.question.PracticeScreen
@@ -55,6 +57,8 @@ import com.sysdesign.app.ui.screens.settings.SettingsScreen
 object Dest {
     const val ONBOARDING = "onboarding"
     const val HOME = "home"
+    const val LEARN = "learn"
+    const val LEARN_TOPIC = "learn/{nodeId}"
     const val QUESTION = "question"
     const val QUESTION_REVIEW = "question/{questionId}"
     const val CARDS = "cards"
@@ -68,6 +72,7 @@ object Dest {
     const val PRACTICE = "practice?topic={topic}"
     const val MISTAKES = "mistakes"
 
+    fun learnTopic(nodeId: String) = "learn/$nodeId"
     fun reviewQuestion(questionId: String) = "question/$questionId"
     fun practice(topic: Topic? = null) = if (topic == null) "practice" else "practice?topic=${topic.name}"
 }
@@ -76,6 +81,7 @@ private data class Tab(val route: String, val label: String, val icon: Int)
 
 private val tabs = listOf(
     Tab(Dest.HOME, "Today", R.drawable.ic_today),
+    Tab(Dest.LEARN, "Learn", R.drawable.ic_learn),
     Tab(Dest.CARDS, "Cards", R.drawable.ic_cards),
     Tab(Dest.GAMES, "Games", R.drawable.ic_games),
     Tab(Dest.PROGRESS, "Progress", R.drawable.ic_progress),
@@ -147,7 +153,14 @@ fun SysDesignNavHost(
                                             tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
-                                    label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) },
+                                    label = {
+                                        Text(
+                                            tab.label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
                                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -184,10 +197,44 @@ fun SysDesignNavHost(
                         },
                     )
                 }
+                composable(Dest.LEARN) {
+                    LearnHomeScreen(
+                        state = state,
+                        onOpenNode = { nodeId ->
+                            nav.navigate(Dest.learnTopic(nodeId)) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(
+                    route = Dest.LEARN_TOPIC,
+                    arguments = listOf(navArgument("nodeId") { type = NavType.StringType }),
+                ) { backStack ->
+                    val nodeId = backStack.arguments?.getString("nodeId").orEmpty()
+                    LearnDetailScreen(
+                        nodeId = nodeId,
+                        state = state,
+                        repository = repository,
+                        onBack = { nav.popBackStack() },
+                        onOpenLearnHome = {
+                            if (!nav.popBackStack(Dest.LEARN, inclusive = false)) {
+                                openTab(Dest.LEARN)
+                            }
+                        },
+                        onOpenNode = { targetId ->
+                            if (targetId != nodeId) {
+                                val targetRoute = Dest.learnTopic(targetId)
+                                if (!nav.popBackStack(targetRoute, inclusive = false)) {
+                                    nav.navigate(targetRoute) { launchSingleTop = true }
+                                }
+                            }
+                        },
+                    )
+                }
                 composable(Dest.QUESTION) {
                     QuestionScreen(
                         state = state,
                         repository = repository,
+                        onOpenLearn = { nav.navigate(Dest.learnTopic(it)) { launchSingleTop = true } },
                         reviewQuestionId = null,
                         onBack = { nav.popBackStack() },
                         onNavigate = { route ->
@@ -205,6 +252,7 @@ fun SysDesignNavHost(
                     QuestionScreen(
                         state = state,
                         repository = repository,
+                        onOpenLearn = { nav.navigate(Dest.learnTopic(it)) { launchSingleTop = true } },
                         reviewQuestionId = qid,
                         onBack = { nav.popBackStack() },
                         onNavigate = { route ->
@@ -222,6 +270,7 @@ fun SysDesignNavHost(
                     PracticeScreen(
                         state = state,
                         repository = repository,
+                        onOpenLearn = { nav.navigate(Dest.learnTopic(it)) { launchSingleTop = true } },
                         mode = PracticeMode.PRACTICE,
                         initialTopic = topic,
                         onBack = { nav.popBackStack() },
@@ -232,6 +281,7 @@ fun SysDesignNavHost(
                     PracticeScreen(
                         state = state,
                         repository = repository,
+                        onOpenLearn = { nav.navigate(Dest.learnTopic(it)) { launchSingleTop = true } },
                         mode = PracticeMode.MISTAKES,
                         initialTopic = null,
                         onBack = { nav.popBackStack() },

@@ -34,7 +34,12 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import com.sysdesign.app.data.content.QuestionBank
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -61,6 +66,11 @@ import kotlinx.coroutines.launch
 
 private data class Result(val correct: Boolean, val xp: Int)
 
+private val ResultsSaver = listSaver<SnapshotStateList<Result>, Int>(
+    save = { list -> list.flatMap { listOf(if (it.correct) 1 else 0, it.xp) } },
+    restore = { flat -> flat.chunked(2).map { (c, xp) -> Result(c == 1, xp) }.toMutableStateList() },
+)
+
 /**
  * Extra practice ([PracticeMode.PRACTICE]) or the mistakes queue ([PracticeMode.MISTAKES]),
  * played in rounds of [Practice.ROUND_SIZE] questions.
@@ -73,21 +83,25 @@ fun PracticeScreen(
     initialTopic: Topic?,
     onBack: () -> Unit,
     onSwitchToPractice: () -> Unit,
+    onOpenLearn: (String) -> Unit = {},
 ) {
     val today = Days.today()
-    var topic by remember { mutableStateOf(initialTopic) }
-    var roundNo by remember { mutableIntStateOf(0) }
+    // Saveable, so opening "Read more" and coming back keeps the round where it was.
+    var topic by rememberSaveable { mutableStateOf(initialTopic) }
+    var roundNo by rememberSaveable { mutableIntStateOf(0) }
     // The round is fixed when it starts, so answering (which changes state) doesn't reshuffle it.
-    val round = remember(roundNo, topic) {
-        when (mode) {
+    val roundIds = rememberSaveable(roundNo, topic) {
+        val questions = when (mode) {
             PracticeMode.PRACTICE -> Practice.round(state, today, topic, seed = System.nanoTime())
             PracticeMode.MISTAKES -> Practice.mistakes(state, today).take(Practice.ROUND_SIZE)
         }
+        ArrayList(questions.map { it.id })
     }
-    var index by remember(round) { mutableIntStateOf(0) }
-    var chosen by remember(round, index) { mutableStateOf<Int?>(null) }
-    var capped by remember(round, index) { mutableStateOf(false) }
-    val results = remember(round) { mutableStateListOf<Result>() }
+    val round = remember(roundIds) { roundIds.mapNotNull { QuestionBank.byId[it] } }
+    var index by rememberSaveable(roundIds) { mutableIntStateOf(0) }
+    var chosen by rememberSaveable(roundIds, index) { mutableStateOf<Int?>(null) }
+    var capped by rememberSaveable(roundIds, index) { mutableStateOf(false) }
+    val results = rememberSaveable(roundIds, saver = ResultsSaver) { mutableStateListOf<Result>() }
     var confetti by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -201,6 +215,7 @@ fun PracticeScreen(
                                     },
                                 )
                                 ExplanationCard(question, accent)
+                                ReadMoreCard(question, onOpenLearn)
                                 Button(
                                     onClick = {
                                         val last = index == round.lastIndex

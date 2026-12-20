@@ -29,6 +29,7 @@ object Xp {
     const val PRACTICE_CORRECT = 5
     const val PRACTICE_WRONG = 1
     const val MISTAKE_FIXED = 10
+    const val LESSON_COMPLETED = 15
     /** Most XP that extra practice and the mistakes queue can give per day, so the daily question stays the main source. */
     const val PRACTICE_DAILY_CAP = 100
 }
@@ -189,6 +190,30 @@ object DailyPicker {
         val source = fresh.ifEmpty { pool }
         val index = Math.floorMod(day * 2654435761L, source.size.toLong()).toInt()
         return source[index]
+    }
+}
+
+/** Marking Learn topics as learned. */
+object Lessons {
+    /**
+     * Marks [lessonId] learned (or un-marks it). XP is given only the first time a topic is
+     * ever completed, so un-marking and re-marking can't be used to farm XP.
+     */
+    fun toggle(state: AppState, lessonId: String, today: Long): AppState {
+        if (lessonId in state.completedLessons) {
+            return state.copy(
+                completedLessons = state.completedLessons - lessonId,
+                rewardedLessons = state.rewardedLessons + lessonId,
+            )
+        }
+        val firstTime = lessonId !in state.rewardedLessons
+        val xp = if (firstTime) Xp.LESSON_COMPLETED else 0
+        return state.copy(
+            completedLessons = state.completedLessons + lessonId,
+            rewardedLessons = state.rewardedLessons + lessonId,
+            activeDays = state.activeDays + today,
+            dailyXp = if (xp == 0) state.dailyXp else state.dailyXp + (today to (state.dailyXp[today] ?: 0) + xp),
+        )
     }
 }
 

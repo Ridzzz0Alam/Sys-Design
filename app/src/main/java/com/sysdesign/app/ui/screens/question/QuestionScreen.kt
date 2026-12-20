@@ -76,6 +76,7 @@ fun QuestionScreen(
     reviewQuestionId: String? = null,
     onBack: () -> Unit,
     onNavigate: (String) -> Unit = {},
+    onOpenLearn: (String) -> Unit = {},
 ) {
     val today = Days.today()
     val isReview = reviewQuestionId != null
@@ -197,6 +198,7 @@ fun QuestionScreen(
                     }
 
                     ExplanationCard(question, accent)
+                    ReadMoreCard(question, onOpenLearn)
 
                     if (!isReview) {
                         SectionCard(contentPadding = PaddingValues(14.dp)) {

@@ -53,6 +53,7 @@ data class SyncPayload(
     val practice: List<PracticeRecord> = emptyList(),
     val cards: List<CardSchedule> = emptyList(),
     val games: List<GameScore> = emptyList(),
+    val completedLessons: List<String> = emptyList(),
     val dailyXp: Map<String, Int> = emptyMap(),
     val activeDays: List<Long> = emptyList(),
     val frozenDays: List<Long> = emptyList(),
@@ -122,6 +123,11 @@ object SettingsTable : Table("settings") {
     override val primaryKey = PrimaryKey(key)
 }
 
+object CompletedLessons : Table("completed_lessons") {
+    val lessonId = text("lesson_id")
+    override val primaryKey = PrimaryKey(lessonId)
+}
+
 // ───────── Connection ─────────
 
 object Db {
@@ -180,6 +186,7 @@ class SyncService(private val db: Database) {
             games = GameScores.selectAll().map {
                 GameScore(it[GameScores.id], it[GameScores.game], it[GameScores.day], it[GameScores.score], it[GameScores.millis], it[GameScores.playedAt])
             },
+            completedLessons = CompletedLessons.selectAll().map { it[CompletedLessons.lessonId] }.sorted(),
             dailyXp = DailyXp.selectAll().associate { it[DailyXp.day].toString() to it[DailyXp.xp] },
             activeDays = StreakDays.selectAll().where { StreakDays.kind eq "active" }.map { it[StreakDays.day] },
             frozenDays = StreakDays.selectAll().where { StreakDays.kind eq "frozen" }.map { it[StreakDays.day] },
@@ -243,6 +250,13 @@ class SyncService(private val db: Database) {
                     it[millis] = g.millis; it[playedAt] = g.at
                 }
             }
+
+            // Completed lessons: union.
+            val existingLessons = CompletedLessons.selectAll().map { it[CompletedLessons.lessonId] }.toSet()
+            incoming.completedLessons
+                .distinct()
+                .filter { it.isNotBlank() && it !in existingLessons }
+                .forEach { id -> CompletedLessons.insert { it[lessonId] = id } }
 
             // XP per day: keep the max.
             val existingXp = DailyXp.selectAll().associate { it[DailyXp.day] to it[DailyXp.xp] }

@@ -15,6 +15,7 @@ import com.sysdesign.app.data.remote.SyncApi
 import com.sysdesign.app.data.remote.mergeWith
 import com.sysdesign.app.data.remote.toPayload
 import com.sysdesign.app.domain.Days
+import com.sysdesign.app.domain.Lessons
 import com.sysdesign.app.domain.Practice
 import com.sysdesign.app.domain.Srs
 import com.sysdesign.app.domain.Streaks
@@ -139,6 +140,13 @@ class ProgressRepository(
                 .markActive(today)
         }
         afterChange()
+    }
+
+    /** Marks or unmarks a Learn topic as completed. XP is given only the first time a topic is completed. */
+    suspend fun toggleLessonCompleted(lessonId: String): Boolean {
+        val next = store.update { Lessons.toggle(it, lessonId, Days.today()) }
+        afterChange()
+        return lessonId in next.completedLessons
     }
 
     /** Called when the app opens: protects the streak with a freeze if yesterday was missed. */

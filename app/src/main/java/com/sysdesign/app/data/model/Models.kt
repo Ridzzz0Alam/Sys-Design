@@ -11,7 +11,14 @@ enum class Topic(val label: String, val tag: String) {
     PRODUCT("Product design", "PRODUCT"),
 }
 
-/** A daily multiple-choice question. [diagram] is an optional flow drawn under the explanation. */
+@Serializable
+enum class Difficulty(val label: String) {
+    CORE("Core"),
+    SENIOR("Senior"),
+    STAFF("Staff"),
+}
+
+/** A daily or practice multiple-choice question. [diagram] is an optional flow drawn under the explanation. */
 data class Question(
     val id: String,
     val topic: Topic,
@@ -20,6 +27,9 @@ data class Question(
     val answer: Int,
     val explanation: String,
     val diagram: List<String> = emptyList(),
+    val difficulty: Difficulty = Difficulty.CORE,
+    /** 1-sentence rationale per option (aligned with [options]) explaining why each choice works or fails. */
+    val optionNotes: List<String> = emptyList(),
 )
 
 data class Flashcard(
@@ -39,6 +49,18 @@ data class BottleneckScenario(
     val components: List<String>,
     val answer: Int,
     val why: String,
+)
+
+/** "Back-of-the-envelope" capacity/latency math drill. */
+data class EstimationProblem(
+    val id: String,
+    val category: String,
+    val prompt: String,
+    val givens: List<String>,
+    val options: List<String>,
+    val answer: Int,
+    val steps: List<String>,
+    val takeaway: String,
 )
 
 enum class ResourceKind(val label: String) {
@@ -117,6 +139,7 @@ enum class GameType(val label: String) {
     MATCH("Match the term"),
     ORDER("Order the request flow"),
     BOTTLENECK("Spot the bottleneck"),
+    ESTIMATE("Capacity math"),
 }
 
 @Serializable

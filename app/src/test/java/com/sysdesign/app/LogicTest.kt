@@ -1,15 +1,19 @@
 package com.sysdesign.app
 
+import com.sysdesign.app.data.content.EstimationContent
 import com.sysdesign.app.data.content.FlashcardDeck
+import com.sysdesign.app.data.content.GameContent
 import com.sysdesign.app.data.content.LearnLibrary
 import com.sysdesign.app.data.content.QuestionReading
 import com.sysdesign.app.data.content.RoadmapLinks
+import com.sysdesign.app.data.model.Difficulty
 import com.sysdesign.app.data.model.ResourceKind
 import com.sysdesign.app.data.remote.CachedResource
 import com.sysdesign.app.data.remote.ResourceOrigin
 import com.sysdesign.app.data.remote.RoadmapCache
 import com.sysdesign.app.data.remote.RoadmapStore
 import com.sysdesign.app.domain.Lessons
+import com.sysdesign.app.domain.MistakeStage
 import com.sysdesign.app.data.content.QuestionBank
 import com.sysdesign.app.data.model.AnswerRecord
 import com.sysdesign.app.data.model.AppState
@@ -32,11 +36,32 @@ import org.junit.Test
 class LogicTest {
 
     @Test fun contentSizes() {
-        assertEquals(60, QuestionBank.all.size)
+        assertEquals(120, QuestionBank.all.size)
         assertEquals(150, FlashcardDeck.all.size)
-        assertEquals(60, QuestionBank.all.map { it.id }.toSet().size)
+        assertEquals(120, QuestionBank.all.map { it.id }.toSet().size)
         assertEquals(150, FlashcardDeck.all.map { it.id }.toSet().size)
-        QuestionBank.all.forEach { assertTrue(it.id, it.answer in it.options.indices) }
+        Topic.entries.forEach { t ->
+            val topicQs = QuestionBank.all.filter { it.topic == t }
+            assertEquals("Expected 24 questions for $t", 24, topicQs.size)
+            assertTrue("Expected all difficulty tiers for $t", topicQs.map { it.difficulty }.toSet().size == Difficulty.entries.size)
+        }
+        QuestionBank.all.forEach { q ->
+            assertTrue(q.id, q.answer in q.options.indices)
+            assertEquals("Expected optionNotes matching options on ${q.id}", q.options.size, q.optionNotes.size)
+            assertTrue("Blank optionNote on ${q.id}", q.optionNotes.all { it.isNotBlank() })
+        }
+        assertEquals(25, GameContent.flows.size)
+        assertEquals(25, GameContent.flows.map { it.id }.toSet().size)
+        assertEquals(28, GameContent.bottlenecks.size)
+        assertEquals(28, GameContent.bottlenecks.map { it.id }.toSet().size)
+        GameContent.bottlenecks.forEach { assertTrue(it.id, it.answer in it.components.indices) }
+        assertEquals(20, EstimationContent.all.size)
+        assertEquals(20, EstimationContent.all.map { it.id }.toSet().size)
+        assertTrue(EstimationContent.cheatSheet.isNotEmpty())
+        EstimationContent.all.forEach { e ->
+            assertTrue(e.id, e.answer in e.options.indices)
+            assertTrue(e.id, e.givens.isNotEmpty() && e.steps.isNotEmpty() && e.takeaway.isNotBlank())
+        }
     }
 
     @Test fun answersAreNotAllInTheSameSlot() {
@@ -262,5 +287,57 @@ class LogicTest {
         // Each roadmap slug is used by exactly one lesson, so no link list is shown twice.
         val slugs = RoadmapLinks.slugsByNode.values.flatten()
         assertEquals(slugs.size, slugs.toSet().size)
+    }
+
+    @Test fun mistakeSpacedRepetitionSchedule() {
+        val qid = QuestionBank.all.first().id
+        val other = QuestionBank.all[1].id
+        // Miss qid on day 1 -> due immediately as NEEDS_FIX.
+        var st = AppState(
+            answers = listOf(AnswerRecord(1, qid, 0, false, 10), AnswerRecord(2, other, 0, true, 15)),
+        )
+        assertEquals(listOf(MistakeStage.NEEDS_FIX), Practice.dueReviews(st, today = 1).map { it.stage })
+
+        // Fix qid on day 1 -> hidden on days 1..3, scheduled in upcomingReviews for day 4 (1 + 3).
+        st = st.copy(practice = st.practice + practice(qid, true, at = 20, day = 1, mode = PracticeMode.MISTAKES))
+        assertTrue(Practice.dueReviews(st, today = 3).isEmpty())
+        val upcoming1 = Practice.upcomingReviews(st, today = 3)
+        assertEquals(1, upcoming1.size)
+        assertEquals(MistakeStage.CHECK_3D, upcoming1.single().stage)
+        assertEquals(4L, upcoming1.single().dueDay)
+
+        // On day 4 -> resurfaces as CHECK_3D!
+        val due3d = Practice.dueReviews(st, today = 4)
+        assertEquals(listOf(qid), due3d.map { it.question.id })
+        assertEquals(MistakeStage.CHECK_3D, due3d.single().stage)
+
+        // Pass on day 4 -> scheduled for day 18 (4 + 14) as CHECK_14D.
+        st = st.copy(practice = st.practice + practice(qid, true, at = 30, day = 4, mode = PracticeMode.MISTAKES))
+        assertTrue(Practice.dueReviews(st, today = 17).isEmpty())
+        val due14d = Practice.dueReviews(st, today = 18)
+        assertEquals(listOf(MistakeStage.CHECK_14D), due14d.map { it.stage })
+
+        // Pass on day 18 -> fully graduated!
+        val graduated = st.copy(practice = st.practice + practice(qid, true, at = 40, day = 18, mode = PracticeMode.MISTAKES))
+        assertTrue(Practice.dueReviews(graduated, today = 100).isEmpty())
+        assertTrue(Practice.upcomingReviews(graduated, today = 100).isEmpty())
+
+        // Missing on day 18 resets back to NEEDS_FIX immediately.
+        val lapsed = st.copy(practice = st.practice + practice(qid, false, at = 40, day = 18, mode = PracticeMode.MISTAKES))
+        assertEquals(listOf(MistakeStage.NEEDS_FIX), Practice.dueReviews(lapsed, today = 18).map { it.stage })
+    }
+
+    @Test fun difficultyFilterAndLearnNodeQuiz() {
+        val st = AppState(answers = listOf(AnswerRecord(500, "x", 0, true, 1)))
+        val staffRound = Practice.round(st, today = 500, topic = null, seed = 42, size = 10, difficulty = Difficulty.STAFF)
+        assertEquals(10, staffRound.size)
+        assertTrue(staffRound.all { it.difficulty == Difficulty.STAFF })
+
+        val ragQuiz = Practice.forLearnNode(st, today = 500, nodeId = "ai-rag", seed = 7, size = 5)
+        assertTrue("Expected at least 3 quiz questions for ai-rag", ragQuiz.size >= 3)
+        assertEquals("pr13", ragQuiz.first().id) // directly mapped RAG question comes first
+
+        val dbSubtreeQuiz = Practice.forLearnNode(st, today = 500, nodeId = "databases-storage", seed = 9, size = 5)
+        assertEquals(5, dbSubtreeQuiz.size)
     }
 }

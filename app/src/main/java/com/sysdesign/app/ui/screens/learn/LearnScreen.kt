@@ -66,6 +66,7 @@ import com.sysdesign.app.R
 import com.sysdesign.app.container
 import com.sysdesign.app.data.ProgressRepository
 import com.sysdesign.app.data.content.LearnLibrary
+import com.sysdesign.app.data.content.QuestionReading
 import com.sysdesign.app.data.content.RoadmapLinks
 import com.sysdesign.app.data.model.AppState
 import com.sysdesign.app.data.model.LearnNode
@@ -80,6 +81,7 @@ import com.sysdesign.app.domain.Xp
 import com.sysdesign.app.domain.stats
 import com.sysdesign.app.ui.components.AnimatedFlame
 import com.sysdesign.app.ui.components.AppIcon
+import com.sysdesign.app.ui.components.BentoCard
 import com.sysdesign.app.ui.components.FlowDiagram
 import com.sysdesign.app.ui.components.ScreenTopBar
 import com.sysdesign.app.ui.components.SectionCard
@@ -502,6 +504,7 @@ fun LearnDetailScreen(
     onBack: () -> Unit,
     onOpenLearnHome: () -> Unit,
     onOpenNode: (String) -> Unit,
+    onStartQuiz: () -> Unit = {},
 ) {
     val node = remember(nodeId) { LearnLibrary.byId[nodeId] }
     val context = LocalContext.current
@@ -751,6 +754,50 @@ fun LearnDetailScreen(
                         completed = state.completedLessons,
                         onClick = { onOpenNode(child.id) },
                     )
+                }
+            }
+
+            // Learn → Quiz mastery check card
+            item {
+                val directCount = remember(node.id) { QuestionReading.questionIdsForSubtree(node.id).size }
+                BentoCard(
+                    style = extra.bentoBlue,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    onClick = onStartQuiz,
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "CHECK YOUR UNDERSTANDING",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = extra.bentoBlue.accent,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text("Quiz this topic", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                if (directCount >= 3) "$directCount matched questions · quick active recall"
+                                else "3–5 curated ${node.topic.label.lowercase()} questions",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = extra.bentoBlue.accent,
+                        ) {
+                            Text(
+                                "Start",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

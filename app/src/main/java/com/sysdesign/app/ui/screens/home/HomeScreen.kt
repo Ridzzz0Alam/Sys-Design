@@ -542,11 +542,15 @@ private fun HomeContent(
                     }
                     Column {
                         Text(
-                            if (stats.mistakes == 0) "All caught up" else "${stats.mistakes} to fix",
+                            if (stats.mistakes == 0) "All caught up" else "${stats.mistakes} due now",
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(
-                            if (stats.mistakes == 0) "No mistakes left" else "Redo missed Qs",
+                            when {
+                                stats.mistakes > 0 -> "Redo & retention"
+                                stats.upcomingMistakes > 0 -> "${stats.upcomingMistakes} scheduled later"
+                                else -> "No mistakes left"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

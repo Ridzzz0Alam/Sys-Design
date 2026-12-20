@@ -160,6 +160,15 @@ fun GamesScreen(state: AppState, onNavigate: (String) -> Unit) {
             best = stats.bestScores,
         ) { onNavigate(Dest.BOTTLENECK) }
 
+        GameCard(
+            type = GameType.ESTIMATE,
+            blurb = "Back-of-the-envelope QPS, storage, RAM, and latency sizing with a cheat sheet.",
+            meta = "5 ROUNDS · CHEAT SHEET",
+            bento = extra.bentoTeal,
+            done = stats.gamesDoneToday,
+            best = stats.bestScores,
+        ) { onNavigate(Dest.ESTIMATE) }
+
         Spacer(Modifier.height(8.dp))
     }
 }

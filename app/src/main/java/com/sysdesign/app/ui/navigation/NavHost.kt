@@ -56,6 +56,7 @@ import com.sysdesign.app.ui.components.AppIcon
 import com.sysdesign.app.ui.components.BlueprintBackground
 import com.sysdesign.app.ui.screens.cards.FlashcardsScreen
 import com.sysdesign.app.ui.screens.games.BottleneckGameScreen
+import com.sysdesign.app.ui.screens.games.EstimationGameScreen
 import com.sysdesign.app.ui.screens.games.GamesScreen
 import com.sysdesign.app.ui.screens.games.MatchGameScreen
 import com.sysdesign.app.ui.screens.games.OrderGameScreen
@@ -74,6 +75,7 @@ object Dest {
     const val HOME = "home"
     const val LEARN = "learn"
     const val LEARN_TOPIC = "learn/{nodeId}"
+    const val LEARN_QUIZ = "learn/{nodeId}/quiz"
     const val QUESTION = "question"
     const val QUESTION_REVIEW = "question/{questionId}"
     const val CARDS = "cards"
@@ -81,6 +83,7 @@ object Dest {
     const val MATCH = "games/match"
     const val ORDER = "games/order"
     const val BOTTLENECK = "games/bottleneck"
+    const val ESTIMATE = "games/estimate"
     const val PROGRESS = "progress"
     const val SETTINGS = "settings"
 
@@ -88,6 +91,7 @@ object Dest {
     const val MISTAKES = "mistakes"
 
     fun learnTopic(nodeId: String) = "learn/$nodeId"
+    fun learnQuiz(nodeId: String) = "learn/$nodeId/quiz"
     fun reviewQuestion(questionId: String) = "question/$questionId"
     fun practice(topic: Topic? = null) = if (topic == null) "practice" else "practice?topic=${topic.name}"
 }
@@ -279,6 +283,25 @@ fun SysDesignNavHost(
                                 }
                             }
                         },
+                        onStartQuiz = {
+                            nav.navigate(Dest.learnQuiz(nodeId)) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(
+                    route = Dest.LEARN_QUIZ,
+                    arguments = listOf(navArgument("nodeId") { type = NavType.StringType }),
+                ) { backStack ->
+                    val nodeId = backStack.arguments?.getString("nodeId").orEmpty()
+                    PracticeScreen(
+                        state = state,
+                        repository = repository,
+                        mode = PracticeMode.PRACTICE,
+                        initialTopic = null,
+                        learnNodeId = nodeId,
+                        onBack = { nav.popBackStack() },
+                        onSwitchToPractice = { nav.navigate(Dest.practice()) { launchSingleTop = true } },
+                        onOpenLearn = { nav.navigate(Dest.learnTopic(it)) { launchSingleTop = true } },
                     )
                 }
                 composable(Dest.QUESTION) {
@@ -346,6 +369,7 @@ fun SysDesignNavHost(
                 composable(Dest.MATCH) { MatchGameScreen(repository, onBack = { nav.popBackStack() }) }
                 composable(Dest.ORDER) { OrderGameScreen(repository, onBack = { nav.popBackStack() }) }
                 composable(Dest.BOTTLENECK) { BottleneckGameScreen(repository, onBack = { nav.popBackStack() }) }
+                composable(Dest.ESTIMATE) { EstimationGameScreen(repository, onBack = { nav.popBackStack() }) }
                 composable(Dest.PROGRESS) {
                     ProgressScreen(
                         state = state,

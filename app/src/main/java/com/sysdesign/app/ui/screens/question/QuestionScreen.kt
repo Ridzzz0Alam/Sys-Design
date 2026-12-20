@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -53,6 +55,7 @@ import com.sysdesign.app.R
 import com.sysdesign.app.data.ProgressRepository
 import com.sysdesign.app.data.content.QuestionBank
 import com.sysdesign.app.data.model.AppState
+import com.sysdesign.app.data.model.Difficulty
 import com.sysdesign.app.data.model.Question
 import com.sysdesign.app.domain.DailyPicker
 import com.sysdesign.app.domain.Days
@@ -144,11 +147,18 @@ fun QuestionScreen(
                     translationY = (1f - entrance.value) * 44f
                 },
             ) {
-                Text(
-                    question.topic.label.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        question.topic.label.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    DifficultyPill(question.difficulty)
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(question.prompt, style = MaterialTheme.typography.titleLarge)
             }
@@ -197,7 +207,7 @@ fun QuestionScreen(
                         }
                     }
 
-                    ExplanationCard(question, accent)
+                    ExplanationCard(question, accent, chosen = chosen)
                     ReadMoreCard(question, onOpenLearn)
 
                     if (!isReview) {
@@ -296,13 +306,132 @@ internal fun VerdictBanner(correct: Boolean, xpGained: Int, note: String? = null
     }
 }
 
-/** The explanation and request-flow diagram for a question. */
+/** Subtle difficulty tier pill (Core / Senior / Staff). */
 @Composable
-internal fun ExplanationCard(question: Question, accent: Color) {
+internal fun DifficultyPill(difficulty: Difficulty) {
+    val extra = LocalExtraColors.current
+    val style = when (difficulty) {
+        Difficulty.CORE -> extra.bentoMint
+        Difficulty.SENIOR -> extra.bentoBlue
+        Difficulty.STAFF -> extra.bentoLavender
+    }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = style.container,
+        border = BorderStroke(1.dp, style.border),
+    ) {
+        Text(
+            difficulty.label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = style.accent,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/** The explanation, targeted "why not your choice?" note, expandable per-option breakdown, and request-flow diagram. */
+@Composable
+internal fun ExplanationCard(question: Question, accent: Color, chosen: Int? = null) {
+    val extra = LocalExtraColors.current
+    var showAllOptions by remember(question.id) { mutableStateOf(false) }
+    val wrongChosenNote = remember(question.id, chosen) {
+        if (chosen != null && chosen != question.answer) question.optionNotes.getOrNull(chosen) else null
+    }
+
     SectionCard(accent = accent) {
+        if (wrongChosenNote != null && chosen != null) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = extra.wrongContainer,
+                border = BorderStroke(1.dp, extra.wrong.copy(alpha = 0.25f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(
+                        "WHY NOT OPTION ${'A' + chosen}?",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = extra.wrong,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        wrongChosenNote,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+
         Text("ARCHITECTURE BREAKDOWN", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         Text(question.explanation, style = MaterialTheme.typography.bodyLarge)
+
+        if (question.optionNotes.size == question.options.size) {
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showAllOptions = !showAllOptions }
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (showAllOptions) "HIDE ALL OPTION TRADE-OFFS" else "COMPARE ALL ${question.options.size} OPTIONS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                AppIcon(
+                    if (showAllOptions) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down,
+                    tint = MaterialTheme.colorScheme.primary,
+                    size = 16.dp,
+                )
+            }
+            AnimatedVisibility(showAllOptions) {
+                Column(
+                    modifier = Modifier.padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    question.options.forEachIndexed { i, opt ->
+                        val isRight = i == question.answer
+                        val badgeColor = if (isRight) extra.correct else MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isRight) extra.correctContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp).size(20.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "${'A' + i}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = badgeColor,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    opt,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isRight) extra.correct else MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    question.optionNotes[i],
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (question.diagram.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             Text("REQUEST FLOW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

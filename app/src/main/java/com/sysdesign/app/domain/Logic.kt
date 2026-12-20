@@ -1,9 +1,12 @@
 package com.sysdesign.app.domain
 
 import com.sysdesign.app.data.content.FlashcardDeck
+import com.sysdesign.app.data.content.LearnLibrary
 import com.sysdesign.app.data.content.QuestionBank
+import com.sysdesign.app.data.content.QuestionReading
 import com.sysdesign.app.data.model.AppState
 import com.sysdesign.app.data.model.CardSchedule
+import com.sysdesign.app.data.model.Difficulty
 import com.sysdesign.app.data.model.Flashcard
 import com.sysdesign.app.data.model.GameType
 import com.sysdesign.app.data.model.PracticeMode
@@ -217,47 +220,172 @@ object Lessons {
     }
 }
 
-/** Extra practice rounds and the mistakes queue. */
+/** Spaced-repetition stage for a previously missed question. */
+enum class MistakeStage(val badge: String) {
+    /** Latest attempt was wrong: due immediately. */
+    NEEDS_FIX("NEEDS FIX"),
+    /** Fixed once: resurfaces 3 days later to verify retention. */
+    CHECK_3D("3D CHECK"),
+    /** Verified once: resurfaces 14 days later for long-term retention. */
+    CHECK_14D("14D CHECK"),
+}
+
+data class ReviewItem(
+    val question: Question,
+    val stage: MistakeStage,
+    val dueDay: Long,
+)
+
+/** Extra practice rounds and the spaced-repetition mistakes queue. */
 object Practice {
     const val ROUND_SIZE = 5
+    const val FIRST_RETENTION_DAYS = 3L
+    const val SECOND_RETENTION_DAYS = 14L
 
-    private data class Attempt(val questionId: String, val correct: Boolean, val at: Long)
+    private data class Attempt(val questionId: String, val correct: Boolean, val day: Long, val at: Long)
 
     private fun AppState.attempts(): List<Attempt> =
-        answers.map { Attempt(it.questionId, it.correct, it.at) } +
-            practice.map { Attempt(it.questionId, it.correct, it.at) }
+        answers.map { Attempt(it.questionId, it.correct, it.day, it.at) } +
+            practice.map { Attempt(it.questionId, it.correct, it.day, it.at) }
 
     /** Today's daily question while it is still unanswered: kept out of practice so it isn't spoiled. */
     private fun hiddenDaily(state: AppState, today: Long): String? =
         if (state.answers.any { it.day == today }) null else DailyPicker.questionFor(state, today).id
 
+    private data class ScheduledMistake(
+        val questionId: String,
+        val stage: MistakeStage,
+        val dueDay: Long,
+        val lastAt: Long,
+    )
+
     /**
-     * Questions whose most recent attempt was wrong, oldest mistake first.
-     * Answering one correctly (anywhere) takes it out of the queue.
+     * Computes the spaced-repetition review state for every question ever answered wrong:
+     * - Wrong attempt resets to [MistakeStage.NEEDS_FIX] (due immediately).
+     * - Fixing it schedules [MistakeStage.CHECK_3D] in 3 days.
+     * - Passing on or after the 3-day check schedules [MistakeStage.CHECK_14D] in 14 days.
+     * - Passing on or after the 14-day check graduates the question out of the review cycle.
      */
-    fun mistakes(state: AppState, today: Long): List<Question> {
+    private fun scheduledMistakes(state: AppState, today: Long): List<ScheduledMistake> {
         val hidden = hiddenDaily(state, today)
         return state.attempts()
             .groupBy { it.questionId }
-            .mapValues { (_, list) -> list.maxBy { it.at } }
-            .values
-            .filter { !it.correct && it.questionId != hidden }
-            .sortedBy { it.at }
-            .mapNotNull { QuestionBank.byId[it.questionId] }
+            .mapNotNull { (qid, raw) ->
+                if (qid == hidden) return@mapNotNull null
+                val ordered = raw.sortedBy { it.at }
+                val lastWrongIdx = ordered.indexOfLast { !it.correct }
+                if (lastWrongIdx < 0) return@mapNotNull null
+                val lastWrong = ordered[lastWrongIdx]
+                var stage = 0 // 0 = NEEDS_FIX, 1 = CHECK_3D, 2 = CHECK_14D, 3 = graduated
+                var dueDay = lastWrong.day
+                for (i in (lastWrongIdx + 1) until ordered.size) {
+                    val a = ordered[i]
+                    if (!a.correct) {
+                        stage = 0
+                        dueDay = a.day
+                    } else if (stage == 0) {
+                        stage = 1
+                        dueDay = a.day + FIRST_RETENTION_DAYS
+                    } else if (stage == 1 && a.day >= dueDay) {
+                        stage = 2
+                        dueDay = a.day + SECOND_RETENTION_DAYS
+                    } else if (stage == 2 && a.day >= dueDay) {
+                        stage = 3
+                    }
+                }
+                val enumStage = when (stage) {
+                    0 -> MistakeStage.NEEDS_FIX
+                    1 -> MistakeStage.CHECK_3D
+                    2 -> MistakeStage.CHECK_14D
+                    else -> return@mapNotNull null
+                }
+                ScheduledMistake(qid, enumStage, dueDay, ordered.last().at)
+            }
     }
 
     /**
-     * A practice round from [topic] (or the chosen topics): questions never tried first,
-     * then the ones tried longest ago. [seed] varies the order between rounds.
+     * Due items in the review queue (immediate fixes + due 3d/14d retention checks).
+     * Needs-fix items come first (oldest mistake first), followed by due retention checks.
      */
-    fun round(state: AppState, today: Long, topic: Topic?, seed: Long, size: Int = ROUND_SIZE): List<Question> {
+    fun dueReviews(state: AppState, today: Long): List<ReviewItem> =
+        scheduledMistakes(state, today)
+            .filter { it.stage == MistakeStage.NEEDS_FIX || it.dueDay <= today }
+            .sortedWith(
+                compareBy<ScheduledMistake> { it.stage.ordinal }
+                    .thenBy { if (it.stage == MistakeStage.NEEDS_FIX) 0L else it.dueDay }
+                    .thenBy { it.lastAt },
+            )
+            .mapNotNull { s -> QuestionBank.byId[s.questionId]?.let { ReviewItem(it, s.stage, s.dueDay) } }
+
+    /** Retention checks scheduled for future days (not due yet). */
+    fun upcomingReviews(state: AppState, today: Long): List<ReviewItem> =
+        scheduledMistakes(state, today)
+            .filter { it.stage != MistakeStage.NEEDS_FIX && it.dueDay > today }
+            .sortedBy { it.dueDay }
+            .mapNotNull { s -> QuestionBank.byId[s.questionId]?.let { ReviewItem(it, s.stage, s.dueDay) } }
+
+    /**
+     * Questions due in the mistakes/review queue today.
+     * Answering a mistake correctly schedules a 3-day and then 14-day retention check.
+     */
+    fun mistakes(state: AppState, today: Long): List<Question> =
+        dueReviews(state, today).map { it.question }
+
+    /**
+     * A practice round from [topic] (or the chosen topics) and optional [difficulty]:
+     * questions never tried first, then the ones tried longest ago. [seed] varies order between rounds.
+     */
+    fun round(
+        state: AppState,
+        today: Long,
+        topic: Topic?,
+        seed: Long,
+        size: Int = ROUND_SIZE,
+        difficulty: Difficulty? = null,
+    ): List<Question> {
         val topics = topic?.let { setOf(it) } ?: state.settings.topics.ifEmpty { Topic.entries.toSet() }
         val hidden = hiddenDaily(state, today)
         val lastTried = state.attempts().groupBy { it.questionId }.mapValues { (_, l) -> l.maxOf { it.at } }
-        val pool = QuestionBank.all.filter { it.topic in topics && it.id != hidden }
+        val pool = QuestionBank.all.filter {
+            it.topic in topics &&
+                it.id != hidden &&
+                (difficulty == null || it.difficulty == difficulty)
+        }
         val random = kotlin.random.Random(seed)
         val (fresh, seen) = pool.partition { it.id !in lastTried }
         return (fresh.shuffled(random) + seen.sortedBy { lastTried[it.id] }).take(size)
+    }
+
+    /**
+     * Builds a focused quiz for a Learn node: uses questions mapped to [nodeId] and its
+     * sub-topics first, then tops up from the node's parent [Topic] if fewer than [minSize] exist.
+     */
+    fun forLearnNode(
+        state: AppState,
+        today: Long,
+        nodeId: String,
+        seed: Long,
+        size: Int = ROUND_SIZE,
+        minSize: Int = 3,
+    ): List<Question> {
+        val node = LearnLibrary.byId[nodeId] ?: return emptyList()
+        val hidden = hiddenDaily(state, today)
+        val lastTried = state.attempts().groupBy { it.questionId }.mapValues { (_, l) -> l.maxOf { it.at } }
+        val random = kotlin.random.Random(seed)
+
+        fun orderPool(items: List<Question>): List<Question> {
+            val (fresh, seen) = items.partition { it.id !in lastTried }
+            return fresh.shuffled(random) + seen.sortedBy { lastTried[it.id] }
+        }
+
+        val directIds = QuestionReading.questionIdsForSubtree(nodeId)
+        val direct = orderPool(QuestionBank.all.filter { it.id in directIds && it.id != hidden })
+        if (direct.size >= minSize) return direct.take(size)
+
+        val fallback = orderPool(
+            QuestionBank.all.filter { it.topic == node.topic && it.id !in directIds && it.id != hidden },
+        )
+        return (direct + fallback).take(minSize.coerceAtMost(size))
     }
 
     /** XP already earned from practice today (after the cap). */
@@ -291,8 +419,10 @@ data class Stats(
     val bestScores: Map<GameType, Int>,
     val fastestMatchMillis: Long?,
     val accuracyByTopic: Map<Topic, Float>,
-    /** Questions waiting in the mistakes queue. */
+    /** Questions due right now in the mistakes/review queue (fixes + due 3d/14d checks). */
     val mistakes: Int,
+    /** Retention checks scheduled for future days. */
+    val upcomingMistakes: Int,
     val practicedToday: Int,
 )
 
@@ -319,7 +449,8 @@ fun AppState.stats(today: Long = Days.today()): Stats {
             val list = byTopic[t].orEmpty()
             if (list.isEmpty()) 0f else list.count { it.correct }.toFloat() / list.size
         },
-        mistakes = Practice.mistakes(this, today).size,
+        mistakes = Practice.dueReviews(this, today).size,
+        upcomingMistakes = Practice.upcomingReviews(this, today).size,
         practicedToday = practice.count { it.day == today },
     )
 }

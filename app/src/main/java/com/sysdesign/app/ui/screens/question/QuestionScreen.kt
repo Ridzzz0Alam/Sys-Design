@@ -134,20 +134,20 @@ fun QuestionScreen(
             ScreenTopBar(
                 title = headerTitle,
                 onBack = onBack,
+                useCloseIcon = !isReview,
                 trailing = { TopicTag(question.topic) },
             )
 
             SectionCard(
                 modifier = Modifier.graphicsLayer {
                     alpha = entrance.value
-                    translationY = (1f - entrance.value) * 60f
+                    translationY = (1f - entrance.value) * 44f
                 },
-                accent = accent,
             ) {
                 Text(
                     question.topic.label.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(question.prompt, style = MaterialTheme.typography.titleLarge)
@@ -248,48 +248,51 @@ fun QuestionScreen(
     }
 }
 
-/** Green or red result strip shown after answering. [note] replaces the default wording. */
+/** Left-striped feedback card (matches UI Design 2.jpg & 8.jpg). */
 @Composable
 internal fun VerdictBanner(correct: Boolean, xpGained: Int, note: String? = null) {
     val extra = LocalExtraColors.current
     val verdictColor = if (correct) extra.correct else extra.wrong
-    val verdictBg = if (correct) extra.correctContainer else extra.wrongContainer
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = verdictBg,
-        border = BorderStroke(1.dp, verdictColor.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth(),
+    SectionCard(
+        accent = verdictColor,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppIcon(
                 if (correct) R.drawable.ic_check else R.drawable.ic_close,
                 tint = verdictColor,
-                size = 22.dp,
+                size = 18.dp,
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
-                note ?: if (correct) "Spot on!" else "Not quite — see why below",
-                style = MaterialTheme.typography.titleMedium,
+                if (correct) "NICE!" else "NOT QUITE",
+                style = MaterialTheme.typography.labelSmall,
                 color = verdictColor,
                 modifier = Modifier.weight(1f),
             )
             if (xpGained > 0) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = verdictColor,
+                    color = if (correct) extra.correctContainer else extra.wrongContainer,
                 ) {
                     Text(
                         "+$xpGained XP",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        color = verdictColor,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                     )
                 }
             }
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            note ?: if (correct) "Spot on — solid architectural call." else "Close — review the breakdown below.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

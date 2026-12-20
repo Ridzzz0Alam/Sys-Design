@@ -1,6 +1,7 @@
 package com.sysdesign.app.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,24 +9,37 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -53,6 +67,7 @@ import com.sysdesign.app.ui.screens.progress.ProgressScreen
 import com.sysdesign.app.ui.screens.question.PracticeScreen
 import com.sysdesign.app.ui.screens.question.QuestionScreen
 import com.sysdesign.app.ui.screens.settings.SettingsScreen
+import com.sysdesign.app.ui.theme.LocalExtraColors
 
 object Dest {
     const val ONBOARDING = "onboarding"
@@ -80,11 +95,11 @@ object Dest {
 private data class Tab(val route: String, val label: String, val icon: Int)
 
 private val tabs = listOf(
-    Tab(Dest.HOME, "Today", R.drawable.ic_today),
+    Tab(Dest.HOME, "Home", R.drawable.ic_today),
     Tab(Dest.LEARN, "Learn", R.drawable.ic_learn),
     Tab(Dest.CARDS, "Cards", R.drawable.ic_cards),
     Tab(Dest.GAMES, "Games", R.drawable.ic_games),
-    Tab(Dest.PROGRESS, "Progress", R.drawable.ic_progress),
+    Tab(Dest.PROGRESS, "Stats", R.drawable.ic_progress),
 )
 
 @Composable
@@ -99,6 +114,7 @@ fun SysDesignNavHost(
     val current = entry?.destination
     val showBar = tabs.any { tab -> current?.hierarchy?.any { it.route == tab.route } == true }
     val haptics = LocalHapticFeedback.current
+    val extra = LocalExtraColors.current
     // Decide the start screen once; onboarding navigates to Home itself when finished.
     val start = remember { if (state.onboarded) Dest.HOME else Dest.ONBOARDING }
 
@@ -131,42 +147,77 @@ fun SysDesignNavHost(
                     enter = slideInVertically { it } + fadeIn(),
                     exit = slideOutVertically { it } + fadeOut(),
                 ) {
-                    Column {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp,
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(30.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = if (extra.isDark) 0.96f else 0.97f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
+                            shadowElevation = if (extra.isDark) 2.dp else 8.dp,
                         ) {
-                            tabs.forEach { tab ->
-                                val selected = current?.hierarchy?.any { it.route == tab.route } == true
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = {
-                                        if (!selected) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            openTab(tab.route)
-                                        }
-                                    },
-                                    icon = {
-                                        AppIcon(
-                                            tab.icon,
-                                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    },
-                                    label = {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                tabs.forEach { tab ->
+                                    val selected = current?.hierarchy?.any { it.route == tab.route } == true
+                                    val pillBg by animateColorAsState(
+                                        if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                        tween(200),
+                                        label = "tabPill",
+                                    )
+                                    val iconTint by animateColorAsState(
+                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                                        tween(200),
+                                        label = "tabTint",
+                                    )
+                                    val labelColor by animateColorAsState(
+                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tween(200),
+                                        label = "tabLabel",
+                                    )
+                                    val interaction = remember { MutableInteractionSource() }
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(24.dp))
+                                            .background(pillBg)
+                                            .clickable(
+                                                interactionSource = interaction,
+                                                indication = null,
+                                            ) {
+                                                if (!selected) {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    openTab(tab.route)
+                                                }
+                                            }
+                                            .padding(vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                    ) {
+                                        AppIcon(tab.icon, tint = iconTint, size = 20.dp)
+                                        Spacer(Modifier.height(3.dp))
                                         Text(
                                             tab.label,
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontSize = 11.sp,
+                                                lineHeight = 13.sp,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            ),
+                                            color = labelColor,
                                             maxLines = 1,
                                             softWrap = false,
                                         )
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                    ),
-                                )
+                                    }
+                                }
                             }
                         }
                     }
@@ -177,10 +228,10 @@ fun SysDesignNavHost(
                 navController = nav,
                 startDestination = start,
                 modifier = Modifier.padding(padding),
-                enterTransition = { fadeIn(tween(240)) + slideInHorizontally(tween(240)) { it / 10 } },
-                exitTransition = { fadeOut(tween(180)) },
-                popEnterTransition = { fadeIn(tween(240)) },
-                popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(240)) { it / 10 } },
+                enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 12 } },
+                exitTransition = { fadeOut(tween(160)) },
+                popEnterTransition = { fadeIn(tween(220)) },
+                popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 12 } },
             ) {
                 composable(Dest.ONBOARDING) {
                     OnboardingScreen(repository) {

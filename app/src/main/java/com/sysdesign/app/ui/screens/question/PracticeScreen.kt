@@ -130,6 +130,7 @@ fun PracticeScreen(
             ScreenTopBar(
                 title = title,
                 onBack = onBack,
+                useCloseIcon = true,
                 trailing = { round.getOrNull(index)?.takeIf { !finished }?.let { TopicTag(it.topic) } },
             )
 
@@ -153,26 +154,30 @@ fun PracticeScreen(
                     val accent = question.topic.color()
                     val revealed = chosen != null
 
-                    Text(
-                        "Question ${index + 1} of ${round.size}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            question.topic.label.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            "${index + 1} / ${round.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     LinearProgressIndicator(
                         progress = { (results.size.toFloat()) / round.size },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
                         trackColor = LocalExtraColors.current.grid,
                         drawStopIndicator = {},
                     )
 
                     key(question.id) {
-                        SectionCard(accent = accent) {
-                            Text(
-                                question.topic.label.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(8.dp))
+                        SectionCard {
                             Text(question.prompt, style = MaterialTheme.typography.titleLarge)
                         }
 

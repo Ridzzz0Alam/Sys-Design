@@ -68,12 +68,12 @@ import com.sysdesign.app.data.model.Topic
 import com.sysdesign.app.domain.Days
 import com.sysdesign.app.domain.Srs
 import com.sysdesign.app.ui.components.AppIcon
+import com.sysdesign.app.ui.components.BentoCard
 import com.sysdesign.app.ui.components.ConfettiBurst
 import com.sysdesign.app.ui.components.ScreenTopBar
 import com.sysdesign.app.ui.components.SectionCard
 import com.sysdesign.app.ui.components.TopicTag
 import com.sysdesign.app.ui.theme.LocalExtraColors
-import com.sysdesign.app.ui.theme.Palette
 import com.sysdesign.app.ui.theme.color
 import com.sysdesign.app.ui.theme.inkColor
 import kotlinx.coroutines.launch
@@ -172,17 +172,18 @@ private fun DeckOverview(
             )
         }
 
-        SectionCard(accent = Palette.Violet) {
+        val extra = LocalExtraColors.current
+        BentoCard(style = extra.bentoLavender, modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("DAILY QUEUE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("DAILY QUEUE", style = MaterialTheme.typography.labelSmall, color = extra.bentoLavender.accent)
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (todayCount == 0) LocalExtraColors.current.correctContainer else MaterialTheme.colorScheme.tertiaryContainer,
+                    color = if (todayCount == 0) extra.correctContainer else MaterialTheme.colorScheme.surface,
                 ) {
                     Text(
-                        if (todayCount == 0) "DONE" else "$todayCount READY",
+                        if (todayCount == 0) "ALL CAUGHT UP" else "$todayCount DUE",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (todayCount == 0) LocalExtraColors.current.correct else MaterialTheme.colorScheme.onTertiaryContainer,
+                        color = if (todayCount == 0) extra.correct else extra.bentoLavender.accent,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
@@ -194,7 +195,7 @@ private fun DeckOverview(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                if (todayCount == 0) "Great work! Tap any topic below for an extra focused drill."
+                if (todayCount == 0) "Tap any topic below for an extra focused drill."
                 else "Tap a card to flip it, then grade honestly or swipe left/right.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -203,9 +204,8 @@ private fun DeckOverview(
             Button(
                 onClick = onStartDaily,
                 enabled = todayCount > 0,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(13.dp),
             ) {
                 Text(if (todayCount > 0) "Start daily session" else "Come back tomorrow")
             }
@@ -285,10 +285,11 @@ private fun SessionView(state: AppState, vm: FlashcardSessionViewModel) {
             ScreenTopBar(
                 title = vm.sessionTitle,
                 onBack = { vm.end() },
+                useCloseIcon = true,
                 trailing = {
                     Text(
-                        "${vm.reviewed}/${vm.total}",
-                        style = MaterialTheme.typography.labelMedium,
+                        "${vm.reviewed} / ${vm.total}",
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 },

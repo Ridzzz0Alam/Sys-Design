@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,10 +36,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,12 +61,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sysdesign.app.R
 import com.sysdesign.app.data.model.Topic
+import com.sysdesign.app.ui.theme.BentoStyle
 import com.sysdesign.app.ui.theme.LocalExtraColors
 import com.sysdesign.app.ui.theme.LocalReduceMotion
 import com.sysdesign.app.ui.theme.Palette
@@ -91,57 +94,40 @@ fun AppIcon(
     Icon(painterResource(res), contentDescription = contentDescription, modifier = modifier.size(size), tint = tint)
 }
 
-/** Subtle architectural blueprint grid + soft radial accent glow behind every screen. */
+/** Airy dot-grid notebook canvas (clean paper in light mode, calm midnight slate in dark mode). */
 @Composable
 fun BlueprintBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val extra = LocalExtraColors.current
-    val primary = MaterialTheme.colorScheme.primary
     val bg = MaterialTheme.colorScheme.background
     val onBg = MaterialTheme.colorScheme.onBackground
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.material3.LocalContentColor provides onBg,
-    ) {
+    CompositionLocalProvider(LocalContentColor provides onBg) {
         Box(modifier.fillMaxSize().background(bg)) {
             Canvas(Modifier.fillMaxSize()) {
-                val lineAlpha = if (extra.isDark) 0.28f else 0.35f
-                val majorAlpha = if (extra.isDark) 0.45f else 0.55f
-                val step = 28.dp.toPx()
-                var col = 0
-                var x = 0f
-                while (x < size.width) {
-                    val a = if (col % 4 == 0) majorAlpha else lineAlpha
-                    drawLine(extra.grid.copy(alpha = a), Offset(x, 0f), Offset(x, size.height), 1f)
-                    x += step
-                    col++
-                }
-                var row = 0
-                var y = 0f
+                val step = 22.dp.toPx()
+                val radius = 1.1.dp.toPx()
+                val dotColor = extra.dot.copy(alpha = if (extra.isDark) 0.45f else 0.55f)
+                var y = step / 2f
                 while (y < size.height) {
-                    val a = if (row % 4 == 0) majorAlpha else lineAlpha
-                    drawLine(extra.grid.copy(alpha = a), Offset(0f, y), Offset(size.width, y), 1f)
+                    var x = step / 2f
+                    while (x < size.width) {
+                        drawCircle(dotColor, radius, Offset(x, y))
+                        x += step
+                    }
                     y += step
-                    row++
                 }
-                // Subtle architectural highlight from top-left
-                drawRect(
-                    Brush.radialGradient(
-                        colors = listOf(primary.copy(alpha = if (extra.isDark) 0.09f else 0.06f), Color.Transparent),
-                        center = Offset(size.width * 0.15f, size.height * 0.05f),
-                        radius = size.width * 0.9f,
-                    ),
-                )
             }
             content()
         }
     }
 }
 
-/** Consistent top header bar for secondary screens. */
+/** Clean minimal top header bar for secondary screens. */
 @Composable
 fun ScreenTopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    useCloseIcon: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -152,11 +138,16 @@ fun ScreenTopBar(
             onClick = onBack,
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
-            modifier = Modifier.size(40.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
+            modifier = Modifier.size(38.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                AppIcon(R.drawable.ic_back, size = 20.dp, contentDescription = "Back")
+                AppIcon(
+                    if (useCloseIcon) R.drawable.ic_close else R.drawable.ic_back,
+                    size = 18.dp,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentDescription = if (useCloseIcon) "Close" else "Back",
+                )
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -172,32 +163,33 @@ fun ScreenTopBar(
 }
 
 /**
- * Elevated Blueprint 2.0 card with clipped touch ripples when [onClick] is supplied.
+ * Clean elevated card. When [accent] is supplied, draws a subtle vertical left stripe
+ * (matching unit headers and quiz feedback cards) rather than a heavy top gradient.
  */
 @Composable
 fun SectionCard(
     modifier: Modifier = Modifier,
     accent: Color? = null,
     onClick: (() -> Unit)? = null,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(20.dp)
-    val border = BorderStroke(
-        width = 1.dp,
-        color = if (accent != null) accent.copy(alpha = 0.28f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
-    )
+    val shape = RoundedCornerShape(18.dp)
+    val extra = LocalExtraColors.current
+    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    val stripeColor = accent?.let { accessibleAccent(it) }
+
     val body: @Composable () -> Unit = {
-        Box {
-            if (accent != null) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            if (stripeColor != null) {
                 Box(
                     Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.12f)))),
+                        .width(3.5.dp)
+                        .fillMaxHeight()
+                        .background(stripeColor),
                 )
             }
-            Column(Modifier.padding(contentPadding), content = content)
+            Column(Modifier.weight(1f).padding(contentPadding), content = content)
         }
     }
     if (onClick != null) {
@@ -207,7 +199,7 @@ fun SectionCard(
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
             border = border,
-            shadowElevation = if (LocalExtraColors.current.isDark) 0.dp else 1.5.dp,
+            shadowElevation = if (extra.isDark) 0.dp else 1.dp,
             content = body,
         )
     } else {
@@ -216,9 +208,63 @@ fun SectionCard(
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
             border = border,
-            shadowElevation = if (LocalExtraColors.current.isDark) 0.dp else 1.5.dp,
+            shadowElevation = if (extra.isDark) 0.dp else 1.dp,
             content = body,
         )
+    }
+}
+
+/** Soft pastel bento tile (mint, blue, yellow, lavender, sky, rose). */
+@Composable
+fun BentoCard(
+    style: BentoStyle,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(22.dp)
+    val border = BorderStroke(1.dp, style.border)
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            color = style.container,
+            border = border,
+            shadowElevation = 0.dp,
+        ) {
+            Column(Modifier.padding(contentPadding), content = content)
+        }
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            color = style.container,
+            border = border,
+            shadowElevation = 0.dp,
+        ) {
+            Column(Modifier.padding(contentPadding), content = content)
+        }
+    }
+}
+
+/** Crisp white (or dark elevated) mini-card nested inside a pastel [BentoCard]. */
+@Composable
+fun BentoInnerCard(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val extra = LocalExtraColors.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)),
+        shadowElevation = if (extra.isDark) 0.dp else 1.dp,
+    ) {
+        Column(Modifier.padding(contentPadding), content = content)
     }
 }
 
@@ -232,25 +278,24 @@ fun TopicTag(topic: Topic, modifier: Modifier = Modifier, fullLabel: Boolean = f
         color = ink,
         maxLines = 1,
         modifier = modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(8.dp))
             .background(bg)
-            .border(1.dp, ink.copy(alpha = 0.35f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
 
-/** Hand-drawn flickering flame. */
+/** Subtle flickering streak flame. */
 @Composable
 fun AnimatedFlame(streak: Int, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     val reduce = LocalReduceMotion.current
     val t = rememberInfiniteTransition(label = "flame")
     val flicker by t.animateFloat(
-        initialValue = 0.94f, targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "flicker",
+        initialValue = 0.95f, targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(tween(480, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "flicker",
     )
     val sway by t.animateFloat(
-        initialValue = -4f, targetValue = 4f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway",
+        initialValue = -3f, targetValue = 3f,
+        animationSpec = infiniteRepeatable(tween(950, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway",
     )
     val lit = streak > 0
     Canvas(modifier.size(size)) {
@@ -276,7 +321,7 @@ fun AnimatedFlame(streak: Int, modifier: Modifier = Modifier, size: Dp = 44.dp) 
     }
 }
 
-/** Circular progress with an animated sweep. */
+/** Clean circular progress ring with animated sweep. */
 @Composable
 fun ProgressRing(
     progress: Float,
@@ -284,16 +329,16 @@ fun ProgressRing(
     size: Dp = 96.dp,
     stroke: Dp = 10.dp,
     color: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = LocalExtraColors.current.grid,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val animated by animateFloatAsState(progress.coerceIn(0f, 1f), tween(900, easing = FastOutSlowInEasing), label = "ring")
-    val track = LocalExtraColors.current.grid
+    val animated by animateFloatAsState(progress.coerceIn(0f, 1f), tween(850, easing = FastOutSlowInEasing), label = "ring")
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val s = stroke.toPx()
             val arc = Size(this.size.width - s, this.size.height - s)
             val tl = Offset(s / 2, s / 2)
-            drawArc(track, 0f, 360f, false, tl, arc, style = Stroke(s))
+            drawArc(trackColor, 0f, 360f, false, tl, arc, style = Stroke(s))
             if (animated > 0.005f) {
                 drawArc(
                     color = color,
@@ -317,20 +362,20 @@ fun ConfettiBurst(trigger: Int, modifier: Modifier = Modifier) {
     val progress = remember(trigger) { Animatable(0f) }
     val pieces = remember(trigger) {
         val r = Random(trigger)
-        val colors = listOf(Palette.Cyan, Palette.Ember, Palette.Mint, Palette.Coral, Palette.Violet)
-        List(90) {
+        val colors = listOf(Palette.Cobalt, Palette.Ember, Palette.Mint, Palette.Coral, Palette.Violet)
+        List(80) {
             val angle = r.nextDouble(-PI * 0.95, -PI * 0.05)
-            val speed = r.nextDouble(0.6, 1.25).toFloat()
+            val speed = r.nextDouble(0.6, 1.2).toFloat()
             Triple(Offset(cos(angle).toFloat() * speed, sin(angle).toFloat() * speed), colors[it % colors.size], r.nextFloat() * 360f)
         }
     }
-    LaunchedEffect(trigger) { progress.animateTo(1f, tween(2200, easing = LinearEasing)) }
+    LaunchedEffect(trigger) { progress.animateTo(1f, tween(2100, easing = LinearEasing)) }
     Canvas(modifier.fillMaxSize()) {
         val p = progress.value
         if (p >= 1f) return@Canvas
         val origin = Offset(size.width / 2, size.height * 0.55f)
         pieces.forEach { (v, c, rot) ->
-            val dist = size.height * 0.75f
+            val dist = size.height * 0.72f
             val x = origin.x + v.x * dist * p
             val y = origin.y + v.y * dist * p + (size.height * 0.9f) * p * p
             rotate(rot + p * 720f, pivot = Offset(x, y)) {
@@ -340,7 +385,7 @@ fun ConfettiBurst(trigger: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** GitHub-style activity heatmap with month headers and a legend. */
+/** Clean activity heatmap with month headers and a legend. */
 @Composable
 fun ActivityHeatmap(
     active: Set<Long>,
@@ -350,21 +395,20 @@ fun ActivityHeatmap(
     weeks: Int = 16,
     showLegend: Boolean = true,
 ) {
-    val on = MaterialTheme.colorScheme.primary
+    val on = LocalExtraColors.current.correct
     val ice = LocalExtraColors.current.freeze
-    val off = LocalExtraColors.current.grid.copy(alpha = if (LocalExtraColors.current.isDark) 0.85f else 0.7f)
+    val off = LocalExtraColors.current.grid.copy(alpha = if (LocalExtraColors.current.isDark) 0.9f else 0.75f)
     val todayDate = LocalDate.ofEpochDay(today)
     val lastColumnStart = today - (todayDate.dayOfWeek.value - 1)
     val firstDay = lastColumnStart - (weeks - 1) * 7L
 
-    // Compute distinct month markers across the grid
     val months = remember(today, weeks) {
         val list = mutableListOf<String>()
         var lastMonth = -1
         for (w in 0 until weeks step 4) {
             val d = LocalDate.ofEpochDay(firstDay + w * 7L)
             if (d.monthValue != lastMonth) {
-                list += d.month.getDisplayName(DateTextStyle.SHORT, Locale.getDefault()).uppercase()
+                list += d.month.getDisplayName(DateTextStyle.SHORT, Locale.getDefault())
                 lastMonth = d.monthValue
             }
         }
@@ -378,7 +422,7 @@ fun ActivityHeatmap(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Canvas(Modifier.fillMaxWidth().height(106.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(104.dp)) {
             val gap = 4.dp.toPx()
             val cell = minOf((size.width - gap * (weeks - 1)) / weeks, (size.height - gap * 6) / 7)
             val totalW = weeks * cell + (weeks - 1) * gap
@@ -424,7 +468,7 @@ private fun LegendDot(color: Color, label: String) {
     }
 }
 
-/** Vertical bar chart with value labels above bars and smooth spring growth. */
+/** Clean vertical bar chart: soft muted bars for earlier items, vibrant accent on the latest item. */
 @Composable
 fun BarChart(
     values: List<Pair<String, Float>>,
@@ -432,49 +476,56 @@ fun BarChart(
     color: Color = MaterialTheme.colorScheme.primary,
     max: Float? = null,
     valueSuffix: String = "",
+    highlightLast: Boolean = true,
 ) {
+    val extra = LocalExtraColors.current
     val ink = accessibleAccent(color)
+    val mutedBar = if (color == MaterialTheme.colorScheme.primary) extra.barMuted else color.copy(alpha = if (extra.isDark) 0.38f else 0.35f)
     val top = max ?: (values.maxOfOrNull { it.second }?.takeIf { it > 0 } ?: 1f)
-    val baseline = LocalExtraColors.current.grid
+    val baseline = extra.grid
+
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().height(152.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().height(142.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             values.forEachIndexed { i, (label, v) ->
                 var started by remember(values) { mutableStateOf(false) }
-                LaunchedEffect(values) { delay(50L * i); started = true }
+                LaunchedEffect(values) { delay(40L * i); started = true }
                 val frac by animateFloatAsState(
                     if (started) (v / top).coerceIn(0f, 1f) else 0f,
-                    spring(dampingRatio = 0.72f),
+                    spring(dampingRatio = 0.78f),
                     label = "bar",
                 )
+                val isHighlighted = highlightLast && i == values.lastIndex
+                val barColor = when {
+                    v <= 0f -> baseline
+                    isHighlighted -> ink
+                    else -> mutedBar
+                }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = if (v > 0f) "${v.roundToInt()}$valueSuffix" else "",
                         style = MaterialTheme.typography.labelSmall,
-                        color = ink,
+                        color = if (isHighlighted) ink else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(5.dp))
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
                         Box(
                             Modifier
-                                .fillMaxWidth(0.78f)
-                                .fillMaxHeight(frac.coerceAtLeast(if (v > 0f) 0.06f else 0.025f))
-                                .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp))
-                                .background(
-                                    if (v > 0f) Brush.verticalGradient(listOf(ink, color.copy(alpha = 0.45f)))
-                                    else Brush.verticalGradient(listOf(baseline, baseline)),
-                                ),
+                                .fillMaxWidth(0.72f)
+                                .fillMaxHeight(frac.coerceAtLeast(if (v > 0f) 0.07f else 0.03f))
+                                .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                                .background(barColor),
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(7.dp))
                     Text(
                         label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isHighlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
@@ -483,7 +534,7 @@ fun BarChart(
     }
 }
 
-/** Explanation diagram: numbered architecture nodes connected by animated arrows. */
+/** Explanation diagram: clean bordered architecture nodes connected by crisp directional arrows. */
 @Composable
 fun FlowDiagram(steps: List<String>, accent: Color, modifier: Modifier = Modifier) {
     if (steps.isEmpty()) return
@@ -491,31 +542,28 @@ fun FlowDiagram(steps: List<String>, accent: Color, modifier: Modifier = Modifie
     val ink = accessibleAccent(accent)
     var shown by remember(steps) { mutableStateOf(if (reduce) steps.size else 0) }
     LaunchedEffect(steps) {
-        if (!reduce) for (i in 1..steps.size) { delay(180); shown = i }
+        if (!reduce) for (i in 1..steps.size) { delay(130); shown = i }
     }
-    val t = rememberInfiniteTransition(label = "packet")
-    val packet by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "packet")
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         steps.forEachIndexed { i, step ->
-            AnimatedVisibility(visible = i < shown, enter = fadeIn(tween(240)) + slideInVertically { it / 3 }) {
+            AnimatedVisibility(visible = i < shown, enter = fadeIn(tween(200)) + slideInVertically { it / 4 }) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (i > 0) {
-                        Canvas(Modifier.width(24.dp).height(24.dp)) {
+                        Canvas(Modifier.width(24.dp).height(20.dp)) {
                             val x = size.width / 2
-                            drawLine(ink.copy(alpha = 0.5f), Offset(x, 0f), Offset(x, size.height - 6f), 2.5f, cap = StrokeCap.Round)
+                            drawLine(ink.copy(alpha = 0.55f), Offset(x, 0f), Offset(x, size.height - 5f), 2.dp.toPx(), cap = StrokeCap.Round)
                             val arrow = Path().apply {
-                                moveTo(x - 6f, size.height - 9f); lineTo(x, size.height); lineTo(x + 6f, size.height - 9f)
+                                moveTo(x - 5f, size.height - 8f); lineTo(x, size.height - 1f); lineTo(x + 5f, size.height - 8f)
                             }
-                            drawPath(arrow, ink, style = Stroke(2.5f, cap = StrokeCap.Round))
-                            if (!reduce) drawCircle(ink, 4f, Offset(x, (size.height - 8f) * packet))
+                            drawPath(arrow, ink, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
                         }
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(accent.copy(alpha = if (LocalExtraColors.current.isDark) 0.13f else 0.09f))
-                            .border(1.dp, ink.copy(alpha = 0.42f), RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, ink.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -525,7 +573,7 @@ fun FlowDiagram(steps: List<String>, accent: Color, modifier: Modifier = Modifie
                             color = ink,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(ink.copy(alpha = 0.14f))
+                                .background(ink.copy(alpha = 0.11f))
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                         Spacer(Modifier.width(10.dp))
@@ -542,43 +590,43 @@ fun FlowDiagram(steps: List<String>, accent: Color, modifier: Modifier = Modifie
     }
 }
 
-/** Animated network of nodes with packets travelling between them (onboarding art). */
+/** Animated network of nodes (onboarding art). */
 @Composable
 fun NodeNetworkArt(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "net")
-    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "phase")
-    val pulse by t.animateFloat(0.88f, 1.12f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "phase")
+    val pulse by t.animateFloat(0.92f, 1.08f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "pulse")
     val nodes = listOf(Offset(0.18f, 0.30f), Offset(0.50f, 0.15f), Offset(0.82f, 0.32f), Offset(0.30f, 0.72f), Offset(0.70f, 0.75f), Offset(0.50f, 0.46f))
     val edges = listOf(0 to 5, 1 to 5, 2 to 5, 3 to 5, 4 to 5, 0 to 1, 1 to 2, 3 to 4)
-    val colors = listOf(Palette.Cyan, Palette.Violet, Palette.Ember, Palette.Mint, Palette.Coral, Palette.Cyan)
+    val colors = listOf(Palette.Cobalt, Palette.Violet, Palette.Ember, Palette.Mint, Palette.Ice, Palette.Cobalt)
     Canvas(modifier) {
         fun p(i: Int) = Offset(nodes[i].x * size.width, nodes[i].y * size.height)
         edges.forEachIndexed { k, (a, b) ->
-            drawLine(Palette.Mist.copy(alpha = 0.45f), p(a), p(b), 3f)
+            drawLine(Palette.Mist.copy(alpha = 0.4f), p(a), p(b), 2.5f)
             val f = (phase + k * 0.13f) % 1f
-            drawCircle(colors[k % colors.size], 6f, p(a) + (p(b) - p(a)) * f)
+            drawCircle(colors[k % colors.size], 5.5f, p(a) + (p(b) - p(a)) * f)
         }
         nodes.indices.forEach { i ->
-            val r = if (i == 5) 28f * pulse else 16f
-            drawCircle(colors[i].copy(alpha = 0.2f), r * 1.7f, p(i))
+            val r = if (i == 5) 26f * pulse else 15f
+            drawCircle(colors[i].copy(alpha = 0.16f), r * 1.65f, p(i))
             drawCircle(colors[i], r, p(i))
         }
     }
 }
 
-/** Fan of three tilted cards (onboarding art for the daily question). */
+/** Fan of three tilted cards (onboarding art). */
 @Composable
 fun CardStackArt(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "stack")
-    val lift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "lift")
+    val lift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "lift")
     Canvas(modifier) {
         val w = size.width * 0.52f
         val h = size.height * 0.62f
         val c = Offset(size.width / 2, size.height / 2)
-        listOf(-14f to Palette.Violet, 8f to Palette.Ember, 0f to Palette.Cyan).forEachIndexed { i, (angle, color) ->
-            val dy = if (i == 2) -18f * lift else 0f
+        listOf(-12f to Palette.Violet, 7f to Palette.Emerald, 0f to Palette.Cobalt).forEachIndexed { i, (angle, color) ->
+            val dy = if (i == 2) -14f * lift else 0f
             rotate(angle, pivot = c) {
-                drawRoundRect(color, Offset(c.x - w / 2, c.y - h / 2 + dy), Size(w, h), CornerRadius(28f))
+                drawRoundRect(color, Offset(c.x - w / 2, c.y - h / 2 + dy), Size(w, h), CornerRadius(26f))
                 if (i == 2) {
                     repeat(3) { line ->
                         drawRoundRect(
@@ -587,7 +635,7 @@ fun CardStackArt(modifier: Modifier = Modifier) {
                             Size(w * (0.7f - line * 0.15f), 14f), CornerRadius(7f),
                         )
                     }
-                    drawCircle(Color.White, 22f, Offset(c.x + w / 2 - 50f, c.y + h / 2 + dy - 50f))
+                    drawCircle(Color.White, 20f, Offset(c.x + w / 2 - 48f, c.y + h / 2 + dy - 48f))
                 }
             }
         }
@@ -601,20 +649,23 @@ fun StatPill(label: String, value: String, color: Color, modifier: Modifier = Mo
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, ink.copy(alpha = 0.28f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(ink))
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(value, style = MaterialTheme.typography.titleLarge, color = ink, maxLines = 1)
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = ink, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
-/** Loading placeholder with a moving sheen. */
+/** Loading placeholder with a gentle sheen. */
 @Composable
 fun ShimmerBox(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "shimmer")
@@ -623,7 +674,7 @@ fun ShimmerBox(modifier: Modifier = Modifier) {
     Box(
         modifier.clip(RoundedCornerShape(16.dp)).background(
             Brush.linearGradient(
-                listOf(base, base.copy(alpha = 0.3f), base),
+                listOf(base, base.copy(alpha = 0.35f), base),
                 start = Offset(x * 600f, 0f), end = Offset(x * 600f + 300f, 300f),
             ),
         ),

@@ -283,7 +283,7 @@ fun SettingsScreen(state: AppState, repository: ProgressRepository, onBack: () -
             ) { Text("Reset all progress", color = MaterialTheme.colorScheme.error) }
         }
         Text(
-            "Sys Design 1.0 · Blueprint Edition",
+            "Sys Design 1.0",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

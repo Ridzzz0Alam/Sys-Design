@@ -9,3 +9,6 @@ build/
 .cxx
 .kotlin/
 server/.env
+
+# Design reference screenshots (third-party app; keep local, not in the public repo)
+/UI Design/

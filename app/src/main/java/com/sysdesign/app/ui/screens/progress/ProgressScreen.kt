@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,20 +28,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sysdesign.app.R
+import com.sysdesign.app.data.content.LearnLibrary
 import com.sysdesign.app.data.content.QuestionBank
 import com.sysdesign.app.data.model.AppState
 import com.sysdesign.app.data.model.GameType
 import com.sysdesign.app.data.model.Topic
 import com.sysdesign.app.domain.Days
 import com.sysdesign.app.domain.Levels
+import com.sysdesign.app.domain.Srs
 import com.sysdesign.app.domain.stats
 import com.sysdesign.app.ui.components.ActivityHeatmap
 import com.sysdesign.app.ui.components.AppIcon
 import com.sysdesign.app.ui.components.BarChart
-import com.sysdesign.app.ui.components.ProgressRing
 import com.sysdesign.app.ui.components.SectionCard
 import com.sysdesign.app.ui.components.StatPill
 import com.sysdesign.app.ui.components.TopicTag
@@ -58,136 +60,206 @@ fun ProgressScreen(
     val today = Days.today()
     val stats = remember(state, today) { state.stats(today) }
     val extra = LocalExtraColors.current
+    val (lessonsDone, lessonsTotal) = remember(state.completedLessons) {
+        LearnLibrary.overallProgress(state.completedLessons)
+    }
+    val cardsMastered = remember(state) { Topic.entries.sumOf { Srs.mastered(state, it) } }
+    val accuracy = if (stats.answered == 0) "—" else "${stats.correct * 100 / stats.answered}%"
+    val lessonPct = if (lessonsTotal == 0) 0f else lessonsDone.toFloat() / lessonsTotal.toFloat()
 
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column {
-                Text("Progress", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    "${stats.answered} questions · ${state.activeDays.size} active day${if (state.activeDays.size == 1) "" else "s"}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        // Minimal centered "STATS" eyebrow + settings icon (matches UI Design 7.jpg)
+        Box(Modifier.fillMaxWidth()) {
+            Text(
+                "STATS",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.Center),
+            )
             Surface(
                 onClick = onOpenSettings,
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
-                modifier = Modifier.size(40.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.size(36.dp).align(Alignment.CenterEnd),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    AppIcon(R.drawable.ic_settings, size = 20.dp, contentDescription = "Settings")
-                }
-            }
-        }
-
-        // Level Hero Card
-        SectionCard(accent = Palette.Cyan) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ProgressRing(stats.levelProgress, size = 96.dp, stroke = 10.dp) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("LV", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${stats.level}", style = MaterialTheme.typography.headlineMedium)
-                    }
-                }
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(Levels.title(stats.level), style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.height(2.dp))
-                    Text("${stats.xp} XP total", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "${Levels.threshold(stats.level + 1) - stats.xp} XP to level ${stats.level + 1}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    AppIcon(
+                        R.drawable.ic_settings,
+                        size = 18.dp,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentDescription = "Settings",
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(shape = RoundedCornerShape(50), color = extra.flameContainer) {
-                            Text(
-                                "${stats.streak}d streak",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = extra.flame,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                            )
-                        }
-                        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
-                            Text(
-                                "${stats.thisWeekXp} XP wk",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                            )
-                        }
-                    }
                 }
             }
         }
 
-        Text("PERSONAL RECORDS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatPill("LONGEST STREAK", "${stats.longestStreak}d", Palette.Ember, Modifier.weight(1f))
-            StatPill("BEST WEEK", "${stats.bestWeekXp} XP", Palette.Cyan, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val accuracy = if (stats.answered == 0) "—" else "${stats.correct * 100 / stats.answered}%"
-            StatPill("ACCURACY", accuracy, Palette.Mint, Modifier.weight(1f))
-            StatPill("FASTEST MATCH", stats.fastestMatchMillis?.let { "%.1fs".format(it / 1000f) } ?: "—", Palette.Violet, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatPill("BEST ORDER", "${stats.bestScores[GameType.ORDER] ?: "—"}", Palette.Coral, Modifier.weight(1f))
-            StatPill("BEST BOTTLENECK", "${stats.bestScores[GameType.BOTTLENECK] ?: "—"}", Palette.Ember, Modifier.weight(1f))
+        Text(
+            "Your Progress",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(horizontal = 2.dp),
+        )
+
+        // YOUR LEARNING card: 2x2 metrics + clean bar chart (matches UI Design 7.jpg)
+        SectionCard(contentPadding = PaddingValues(18.dp)) {
+            Text(
+                "YOUR LEARNING",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth()) {
+                BigStat(
+                    value = "$lessonsDone",
+                    label = "lessons done",
+                    modifier = Modifier.weight(1f),
+                )
+                BigStat(
+                    value = "${stats.streak}d",
+                    label = "current streak",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth()) {
+                BigStat(
+                    value = "${stats.xp}",
+                    label = "total XP",
+                    modifier = Modifier.weight(1f),
+                )
+                BigStat(
+                    value = accuracy,
+                    label = if (stats.answered == 0) "no answers yet" else "right (${stats.correct} of ${stats.answered})",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                "XP earned, last 7 days",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            val week = (6 downTo 0).map { back ->
+                val day = today - back
+                Days.date(day).dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() } to
+                    (state.dailyXp[day] ?: 0).toFloat()
+            }
+            BarChart(week, highlightLast = true)
         }
 
-        SectionCard {
+        // Curriculum & Level progress summary card (matches middle card of 7.jpg)
+        SectionCard(contentPadding = PaddingValues(18.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "LEVEL ${stats.level} · ${Levels.title(stats.level).uppercase()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    "$lessonsDone OF $lessonsTotal TOPICS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("System Design Track", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "${Levels.threshold(stats.level + 1) - stats.xp} XP to Level ${stats.level + 1}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(
+                progress = { lessonPct.coerceAtLeast(stats.levelProgress.coerceAtMost(0.08f)) },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                color = extra.correct,
+                trackColor = extra.grid,
+                strokeCap = StrokeCap.Round,
+                drawStopIndicator = {},
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                CompactMetric("${state.activeDays.size}", "days")
+                CompactMetric("${stats.thisWeekXp}", "wk XP")
+                CompactMetric(accuracy, "right")
+                CompactMetric("$cardsMastered", "mastered")
+            }
+        }
+
+        // Personal Records 2x2
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatPill("Longest streak", "${stats.longestStreak}d", Palette.Ember, Modifier.weight(1f))
+            StatPill("Best week", "${stats.bestWeekXp} XP", Palette.Cobalt, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatPill(
+                "Fastest match",
+                stats.fastestMatchMillis?.let { "%.1fs".format(it / 1000f) } ?: "—",
+                Palette.Violet,
+                Modifier.weight(1f),
+            )
+            StatPill(
+                "Best bottleneck",
+                "${stats.bestScores[GameType.BOTTLENECK] ?: "—"}",
+                Palette.Mint,
+                Modifier.weight(1f),
+            )
+        }
+
+        // Activity Heatmap
+        SectionCard(contentPadding = PaddingValues(18.dp)) {
             Text("ACTIVITY · LAST 16 WEEKS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
             ActivityHeatmap(state.activeDays, state.frozenDays, today, weeks = 16)
         }
 
-        SectionCard {
-            Text("XP · LAST 7 DAYS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            val week = (6 downTo 0).map { back ->
-                val day = today - back
-                Days.date(day).dayOfWeek.name.take(2) to (state.dailyXp[day] ?: 0).toFloat()
-            }
-            BarChart(week)
-        }
-
-        SectionCard {
+        // Accuracy by Topic
+        SectionCard(contentPadding = PaddingValues(18.dp)) {
             Text("ACCURACY BY TOPIC", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             BarChart(
                 values = Topic.entries.map { it.tag.take(5) to stats.accuracyByTopic[it]!! * 100f },
-                color = Palette.Mint,
+                color = Palette.Cobalt,
                 max = 100f,
                 valueSuffix = "%",
+                highlightLast = false,
             )
         }
 
+        // Daily Question History (matches bottom card of 7.jpg)
         SectionCard(contentPadding = PaddingValues(vertical = 16.dp)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("RECENT ANSWERS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (state.answers.isNotEmpty()) {
-                    Text("Tap to review", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
+                Text("Daily Question History", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${stats.answered}/${QuestionBank.all.size} answered",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Spacer(Modifier.height(8.dp))
+            if (state.answers.isNotEmpty()) {
+                Text(
+                    "Tap a question to review your answer and explanation.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
             val recent = remember(state.answers) { state.answers.sortedByDescending { it.day }.take(20) }
             if (recent.isEmpty()) {
                 Text(
@@ -198,7 +270,7 @@ fun ProgressScreen(
                 )
             }
             recent.forEachIndexed { i, rec ->
-                if (i > 0) HorizontalDivider(color = extra.grid.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = 18.dp))
+                if (i > 0) HorizontalDivider(color = extra.grid, modifier = Modifier.padding(horizontal = 18.dp))
                 val question = QuestionBank.byId[rec.questionId]
                 Row(
                     Modifier
@@ -217,7 +289,7 @@ fun ProgressScreen(
                         AppIcon(
                             if (rec.correct) R.drawable.ic_check else R.drawable.ic_close,
                             tint = if (rec.correct) extra.correct else extra.wrong,
-                            size = 15.dp,
+                            size = 14.dp,
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -239,10 +311,27 @@ fun ProgressScreen(
                         }
                     }
                     Spacer(Modifier.width(6.dp))
-                    AppIcon(R.drawable.ic_chevron_right, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
+                    AppIcon(R.drawable.ic_chevron_right, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun BigStat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(value, style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(2.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun CompactMetric(value: String, label: String) {
+    Column {
+        Text(value, style = MaterialTheme.typography.titleLarge)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

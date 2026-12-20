@@ -78,10 +78,13 @@ import com.sysdesign.app.data.model.FlowPuzzle
 import com.sysdesign.app.data.model.GameType
 import com.sysdesign.app.domain.stats
 import com.sysdesign.app.ui.components.AppIcon
+import com.sysdesign.app.ui.components.BentoCard
+import com.sysdesign.app.ui.components.BentoInnerCard
 import com.sysdesign.app.ui.components.ConfettiBurst
 import com.sysdesign.app.ui.components.ScreenTopBar
 import com.sysdesign.app.ui.components.SectionCard
 import com.sysdesign.app.ui.navigation.Dest
+import com.sysdesign.app.ui.theme.BentoStyle
 import com.sysdesign.app.ui.theme.LocalExtraColors
 import com.sysdesign.app.ui.theme.Palette
 import com.sysdesign.app.ui.theme.accessibleAccent
@@ -134,7 +137,7 @@ fun GamesScreen(state: AppState, onNavigate: (String) -> Unit) {
             type = GameType.MATCH,
             blurb = "Pair 5 system design terms with their definitions against the clock.",
             meta = "5 PAIRS · TIMED",
-            color = Palette.Cyan,
+            bento = extra.bentoBlue,
             done = stats.gamesDoneToday,
             best = stats.bestScores,
         ) { onNavigate(Dest.MATCH) }
@@ -143,16 +146,16 @@ fun GamesScreen(state: AppState, onNavigate: (String) -> Unit) {
             type = GameType.ORDER,
             blurb = "Arrange the steps of a real request lifecycle into the right order.",
             meta = "6 STEPS · TAP OR ARROWS",
-            color = Palette.Violet,
+            bento = extra.bentoLavender,
             done = stats.gamesDoneToday,
             best = stats.bestScores,
         ) { onNavigate(Dest.ORDER) }
 
         GameCard(
             type = GameType.BOTTLENECK,
-            blurb = "Inspect production metrics and spot what's choking the system.",
+            blurb = "Inspect production symptoms and spot what's choking the system.",
             meta = "5 ROUNDS · 20S EACH",
-            color = Palette.Ember,
+            bento = extra.bentoYellow,
             done = stats.gamesDoneToday,
             best = stats.bestScores,
         ) { onNavigate(Dest.BOTTLENECK) }
@@ -166,18 +169,17 @@ private fun GameCard(
     type: GameType,
     blurb: String,
     meta: String,
-    color: Color,
+    bento: BentoStyle,
     done: Set<GameType>,
     best: Map<GameType, Int>,
     onClick: () -> Unit,
 ) {
-    val ink = accessibleAccent(color)
     val extra = LocalExtraColors.current
     val completed = type in done
 
-    SectionCard(accent = color, onClick = onClick) {
+    BentoCard(style = bento, modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(meta, style = MaterialTheme.typography.labelSmall, color = ink, modifier = Modifier.weight(1f))
+            Text(meta, style = MaterialTheme.typography.labelSmall, color = bento.accent, modifier = Modifier.weight(1f))
             if (completed) {
                 Surface(shape = RoundedCornerShape(50), color = extra.correctContainer) {
                     Row(
@@ -195,12 +197,22 @@ private fun GameCard(
         Text(type.label, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(4.dp))
         Text(blurb, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("BEST: ${best[type] ?: "—"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (completed) "Play again" else "Play now", style = MaterialTheme.typography.labelMedium, color = ink)
-                AppIcon(R.drawable.ic_chevron_right, tint = ink, size = 18.dp)
+        Spacer(Modifier.height(12.dp))
+        BentoInnerCard(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    "Best score: ${best[type] ?: "—"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (completed) "Play again" else "Play now",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = bento.accent,
+                    )
+                    AppIcon(R.drawable.ic_chevron_right, tint = bento.accent, size = 16.dp)
+                }
             }
         }
     }
@@ -894,17 +906,27 @@ fun BottleneckGameScreen(repository: ProgressRepository, onBack: () -> Unit) {
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        // Telemetry / Incident card
-                        SectionCard(accent = Palette.Ember) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.size(8.dp).clip(CircleShape).background(extra.flame))
-                                Text("SYSTEM TELEMETRY", style = MaterialTheme.typography.labelSmall, color = extra.flame)
+                        // Symptoms card (matches UI Design 2.jpg crisp red-bordered symptoms box)
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.2.dp, extra.wrong.copy(alpha = 0.5f)),
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                ) {
+                                    Box(Modifier.size(7.dp).clip(CircleShape).background(extra.wrong))
+                                    Text("SYMPTOMS", style = MaterialTheme.typography.labelSmall, color = extra.wrong)
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    sc.situation,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                                )
                             }
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                sc.situation,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Default),
-                            )
                         }
 
                         Text("IDENTIFY THE BOTTLENECK", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

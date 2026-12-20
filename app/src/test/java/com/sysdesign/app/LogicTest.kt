@@ -248,4 +248,19 @@ class LogicTest {
         // Topics roadmap.sh doesn't cover keep their own links.
         assertEquals(ResourceOrigin.OWN, RoadmapStore.resourcesFor(LearnLibrary.byId.getValue("ai-rag"), cache).origin)
     }
+
+    @Test fun newLessonsSitUnderTheRightSections() {
+        fun path(id: String) = LearnLibrary.breadcrumb(id).map { it.id }
+        assertEquals(listOf("core-tradeoffs", "availability", "availability-in-numbers"), path("availability-in-numbers"))
+        assertEquals(listOf("building-blocks", "service-discovery"), path("service-discovery"))
+        assertEquals(listOf("caching-async", "message-queues", "claim-check"), path("claim-check"))
+        assertEquals(listOf("architecture-observability", "design-implementation-patterns", "sidecar"), path("sidecar"))
+        assertEquals(listOf("architecture-observability", "observability", "usage-monitoring"), path("usage-monitoring"))
+        assertEquals(listOf("performance-antipatterns", "noisy-neighbor"), path("noisy-neighbor"))
+        assertEquals(9, LearnLibrary.byId.getValue("performance-antipatterns").children.size)
+        assertEquals(8, LearnLibrary.roots.size)
+        // Each roadmap slug is used by exactly one lesson, so no link list is shown twice.
+        val slugs = RoadmapLinks.slugsByNode.values.flatten()
+        assertEquals(slugs.size, slugs.toSet().size)
+    }
 }

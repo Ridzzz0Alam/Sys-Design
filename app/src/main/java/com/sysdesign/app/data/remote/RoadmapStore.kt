@@ -74,10 +74,15 @@ class RoadmapStore(private val file: File) {
 
     val hasData: Boolean get() = _state.value.cache.bySlug.isNotEmpty()
 
-    /** Refreshes when there is nothing saved yet, or the copy is older than [maxAgeMillis]. */
+    /**
+     * Refreshes when there is nothing saved yet, the copy is older than [maxAgeMillis], or the
+     * app now maps roadmap topics the saved copy doesn't have (new lessons after an update).
+     */
     suspend fun refreshIfStale(maxAgeMillis: Long = WEEK) {
-        val age = System.currentTimeMillis() - _state.value.cache.fetchedAt
-        if (!hasData || age > maxAgeMillis) refresh()
+        val cache = _state.value.cache
+        val age = System.currentTimeMillis() - cache.fetchedAt
+        val missingTopics = !cache.bySlug.keys.containsAll(RoadmapLinks.allSlugs)
+        if (!hasData || age > maxAgeMillis || missingTopics) refresh()
     }
 
     suspend fun refresh() {

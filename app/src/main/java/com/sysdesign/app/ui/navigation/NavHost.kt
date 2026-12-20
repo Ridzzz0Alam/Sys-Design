@@ -1,0 +1,228 @@
+package com.sysdesign.app.ui.navigation
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.sysdesign.app.R
+import com.sysdesign.app.data.ProgressRepository
+import com.sysdesign.app.data.model.AppState
+import com.sysdesign.app.ui.components.AppIcon
+import com.sysdesign.app.ui.components.BlueprintBackground
+import com.sysdesign.app.ui.screens.cards.FlashcardsScreen
+import com.sysdesign.app.ui.screens.games.BottleneckGameScreen
+import com.sysdesign.app.ui.screens.games.GamesScreen
+import com.sysdesign.app.ui.screens.games.MatchGameScreen
+import com.sysdesign.app.ui.screens.games.OrderGameScreen
+import com.sysdesign.app.ui.screens.home.HomeScreen
+import com.sysdesign.app.ui.screens.onboarding.OnboardingScreen
+import com.sysdesign.app.ui.screens.progress.ProgressScreen
+import com.sysdesign.app.ui.screens.question.QuestionScreen
+import com.sysdesign.app.ui.screens.settings.SettingsScreen
+
+object Dest {
+    const val ONBOARDING = "onboarding"
+    const val HOME = "home"
+    const val QUESTION = "question"
+    const val QUESTION_REVIEW = "question/{questionId}"
+    const val CARDS = "cards"
+    const val GAMES = "games"
+    const val MATCH = "games/match"
+    const val ORDER = "games/order"
+    const val BOTTLENECK = "games/bottleneck"
+    const val PROGRESS = "progress"
+    const val SETTINGS = "settings"
+
+    fun reviewQuestion(questionId: String) = "question/$questionId"
+}
+
+private data class Tab(val route: String, val label: String, val icon: Int)
+
+private val tabs = listOf(
+    Tab(Dest.HOME, "Today", R.drawable.ic_today),
+    Tab(Dest.CARDS, "Cards", R.drawable.ic_cards),
+    Tab(Dest.GAMES, "Games", R.drawable.ic_games),
+    Tab(Dest.PROGRESS, "Progress", R.drawable.ic_progress),
+)
+
+@Composable
+fun SysDesignNavHost(
+    state: AppState,
+    repository: ProgressRepository,
+    pendingRoute: String?,
+    onRouteConsumed: () -> Unit,
+) {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val current = entry?.destination
+    val showBar = tabs.any { tab -> current?.hierarchy?.any { it.route == tab.route } == true }
+    val haptics = LocalHapticFeedback.current
+    // Decide the start screen once; onboarding navigates to Home itself when finished.
+    val start = remember { if (state.onboarded) Dest.HOME else Dest.ONBOARDING }
+
+    fun openTab(route: String) {
+        nav.navigate(route) {
+            popUpTo(Dest.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    LaunchedEffect(pendingRoute, state.onboarded) {
+        if (pendingRoute != null && state.onboarded) {
+            if (tabs.any { it.route == pendingRoute }) {
+                openTab(pendingRoute)
+            } else {
+                nav.navigate(pendingRoute) { launchSingleTop = true }
+            }
+            onRouteConsumed()
+        }
+    }
+
+    BlueprintBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            bottomBar = {
+                AnimatedVisibility(
+                    visible = showBar,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                ) {
+                    Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp,
+                        ) {
+                            tabs.forEach { tab ->
+                                val selected = current?.hierarchy?.any { it.route == tab.route } == true
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = {
+                                        if (!selected) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            openTab(tab.route)
+                                        }
+                                    },
+                                    icon = {
+                                        AppIcon(
+                                            tab.icon,
+                                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+        ) { padding ->
+            NavHost(
+                navController = nav,
+                startDestination = start,
+                modifier = Modifier.padding(padding),
+                enterTransition = { fadeIn(tween(240)) + slideInHorizontally(tween(240)) { it / 10 } },
+                exitTransition = { fadeOut(tween(180)) },
+                popEnterTransition = { fadeIn(tween(240)) },
+                popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(240)) { it / 10 } },
+            ) {
+                composable(Dest.ONBOARDING) {
+                    OnboardingScreen(repository) {
+                        nav.navigate(Dest.HOME) { popUpTo(Dest.ONBOARDING) { inclusive = true } }
+                    }
+                }
+                composable(Dest.HOME) {
+                    HomeScreen(
+                        state = state,
+                        repository = repository,
+                        onNavigate = { route ->
+                            if (tabs.any { it.route == route }) openTab(route)
+                            else nav.navigate(route) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(Dest.QUESTION) {
+                    QuestionScreen(
+                        state = state,
+                        repository = repository,
+                        reviewQuestionId = null,
+                        onBack = { nav.popBackStack() },
+                        onNavigate = { route ->
+                            nav.popBackStack()
+                            if (tabs.any { it.route == route }) openTab(route)
+                            else nav.navigate(route) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(
+                    route = Dest.QUESTION_REVIEW,
+                    arguments = listOf(navArgument("questionId") { type = NavType.StringType }),
+                ) { backStack ->
+                    val qid = backStack.arguments?.getString("questionId")
+                    QuestionScreen(
+                        state = state,
+                        repository = repository,
+                        reviewQuestionId = qid,
+                        onBack = { nav.popBackStack() },
+                        onNavigate = { route ->
+                            nav.popBackStack()
+                            if (tabs.any { it.route == route }) openTab(route)
+                            else nav.navigate(route) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(Dest.CARDS) { FlashcardsScreen(state, repository) }
+                composable(Dest.GAMES) { GamesScreen(state, onNavigate = { nav.navigate(it) }) }
+                composable(Dest.MATCH) { MatchGameScreen(repository, onBack = { nav.popBackStack() }) }
+                composable(Dest.ORDER) { OrderGameScreen(repository, onBack = { nav.popBackStack() }) }
+                composable(Dest.BOTTLENECK) { BottleneckGameScreen(repository, onBack = { nav.popBackStack() }) }
+                composable(Dest.PROGRESS) {
+                    ProgressScreen(
+                        state = state,
+                        onOpenSettings = { nav.navigate(Dest.SETTINGS) { launchSingleTop = true } },
+                        onReviewQuestion = { qid -> nav.navigate(Dest.reviewQuestion(qid)) },
+                    )
+                }
+                composable(Dest.SETTINGS) {
+                    SettingsScreen(state, repository, onBack = { nav.popBackStack() })
+                }
+            }
+        }
+    }
+}

@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -52,6 +53,7 @@ import com.sysdesign.app.R
 import com.sysdesign.app.data.ProgressRepository
 import com.sysdesign.app.data.content.QuestionBank
 import com.sysdesign.app.data.model.AppState
+import com.sysdesign.app.data.model.Question
 import com.sysdesign.app.domain.DailyPicker
 import com.sysdesign.app.domain.Days
 import com.sysdesign.app.ui.components.AppIcon
@@ -177,48 +179,10 @@ fun QuestionScreen(
             AnimatedVisibility(revealed, enter = fadeIn(tween(260)) + expandVertically(tween(360))) {
                 val extra = LocalExtraColors.current
                 val correct = chosen == question.answer
-                val verdictColor = if (correct) extra.correct else extra.wrong
-                val verdictBg = if (correct) extra.correctContainer else extra.wrongContainer
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Spacer(Modifier.height(2.dp))
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = verdictBg,
-                        border = BorderStroke(1.dp, verdictColor.copy(alpha = 0.4f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AppIcon(
-                                if (correct) R.drawable.ic_check else R.drawable.ic_close,
-                                tint = verdictColor,
-                                size = 22.dp,
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                if (correct) "Spot on!" else "Not quite — see why below",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = verdictColor,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (xpGained > 0) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = verdictColor,
-                                ) {
-                                    Text(
-                                        "+$xpGained XP",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    VerdictBanner(correct = correct, xpGained = xpGained)
 
                     milestone?.let { m ->
                         SectionCard(accent = extra.flame) {
@@ -232,17 +196,7 @@ fun QuestionScreen(
                         }
                     }
 
-                    SectionCard(accent = accent) {
-                        Text("ARCHITECTURE BREAKDOWN", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(8.dp))
-                        Text(question.explanation, style = MaterialTheme.typography.bodyLarge)
-                        if (question.diagram.isNotEmpty()) {
-                            Spacer(Modifier.height(16.dp))
-                            Text("REQUEST FLOW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(10.dp))
-                            FlowDiagram(question.diagram, accent)
-                        }
-                    }
+                    ExplanationCard(question, accent)
 
                     if (!isReview) {
                         SectionCard(contentPadding = PaddingValues(14.dp)) {
@@ -268,6 +222,20 @@ fun QuestionScreen(
                                     Text("Mini-Games")
                                 }
                             }
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = { onNavigate(if (correct) Dest.practice(question.topic) else Dest.MISTAKES) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                AppIcon(
+                                    if (correct) R.drawable.ic_practice else R.drawable.ic_mistakes,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    size = 16.dp,
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (correct) "Practise more ${question.topic.label}" else "Fix it in the mistakes queue")
+                            }
                         }
                     }
                 }
@@ -278,8 +246,69 @@ fun QuestionScreen(
     }
 }
 
+/** Green or red result strip shown after answering. [note] replaces the default wording. */
 @Composable
-private fun OptionCard(
+internal fun VerdictBanner(correct: Boolean, xpGained: Int, note: String? = null) {
+    val extra = LocalExtraColors.current
+    val verdictColor = if (correct) extra.correct else extra.wrong
+    val verdictBg = if (correct) extra.correctContainer else extra.wrongContainer
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = verdictBg,
+        border = BorderStroke(1.dp, verdictColor.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppIcon(
+                if (correct) R.drawable.ic_check else R.drawable.ic_close,
+                tint = verdictColor,
+                size = 22.dp,
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                note ?: if (correct) "Spot on!" else "Not quite — see why below",
+                style = MaterialTheme.typography.titleMedium,
+                color = verdictColor,
+                modifier = Modifier.weight(1f),
+            )
+            if (xpGained > 0) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = verdictColor,
+                ) {
+                    Text(
+                        "+$xpGained XP",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The explanation and request-flow diagram for a question. */
+@Composable
+internal fun ExplanationCard(question: Question, accent: Color) {
+    SectionCard(accent = accent) {
+        Text("ARCHITECTURE BREAKDOWN", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        Text(question.explanation, style = MaterialTheme.typography.bodyLarge)
+        if (question.diagram.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            Text("REQUEST FLOW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(10.dp))
+            FlowDiagram(question.diagram, accent)
+        }
+    }
+}
+
+@Composable
+internal fun OptionCard(
     index: Int,
     text: String,
     revealed: Boolean,

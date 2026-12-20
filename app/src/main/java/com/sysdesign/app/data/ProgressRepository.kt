@@ -7,12 +7,15 @@ import com.sysdesign.app.data.model.AppState
 import com.sysdesign.app.data.model.CardSchedule
 import com.sysdesign.app.data.model.GameScore
 import com.sysdesign.app.data.model.GameType
+import com.sysdesign.app.data.model.PracticeMode
+import com.sysdesign.app.data.model.PracticeRecord
 import com.sysdesign.app.data.model.Question
 import com.sysdesign.app.data.model.Settings
 import com.sysdesign.app.data.remote.SyncApi
 import com.sysdesign.app.data.remote.mergeWith
 import com.sysdesign.app.data.remote.toPayload
 import com.sysdesign.app.domain.Days
+import com.sysdesign.app.domain.Practice
 import com.sysdesign.app.domain.Srs
 import com.sysdesign.app.domain.Streaks
 import com.sysdesign.app.domain.Xp
@@ -30,6 +33,13 @@ data class AnswerOutcome(
     val streak: Int,
     /** Set when this answer reached a new streak milestone (7, 30, 100, 365). */
     val milestone: Int?,
+)
+
+data class PracticeOutcome(
+    val correct: Boolean,
+    val xpGained: Int,
+    /** True when today's practice XP cap was already reached. */
+    val capped: Boolean,
 )
 
 /** All reads and writes of progress go through here. */
@@ -80,6 +90,32 @@ class ProgressRepository(
         }
         afterChange()
         return outcome!!
+    }
+
+    /**
+     * Records an extra-practice or mistakes-queue answer. It never changes the daily answer or
+     * streak milestones, but it does count as activity for today.
+     */
+    suspend fun answerPractice(question: Question, chosen: Int, mode: PracticeMode): PracticeOutcome {
+        val today = Days.today()
+        val correct = chosen == question.answer
+        var gained = 0
+        store.update { st ->
+            gained = Practice.xpFor(st, today, mode, correct)
+            val record = PracticeRecord(
+                id = UUID.randomUUID().toString(),
+                questionId = question.id,
+                chosen = chosen,
+                correct = correct,
+                mode = mode,
+                day = today,
+                at = System.currentTimeMillis(),
+                xp = gained,
+            )
+            st.copy(practice = st.practice + record).addXp(today, gained).markActive(today)
+        }
+        afterChange()
+        return PracticeOutcome(correct, gained, capped = gained == 0 && correct)
     }
 
     suspend fun reviewCard(cardId: String, quality: Int) {

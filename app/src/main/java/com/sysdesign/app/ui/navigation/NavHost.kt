@@ -36,6 +36,8 @@ import androidx.navigation.navArgument
 import com.sysdesign.app.R
 import com.sysdesign.app.data.ProgressRepository
 import com.sysdesign.app.data.model.AppState
+import com.sysdesign.app.data.model.PracticeMode
+import com.sysdesign.app.data.model.Topic
 import com.sysdesign.app.ui.components.AppIcon
 import com.sysdesign.app.ui.components.BlueprintBackground
 import com.sysdesign.app.ui.screens.cards.FlashcardsScreen
@@ -46,6 +48,7 @@ import com.sysdesign.app.ui.screens.games.OrderGameScreen
 import com.sysdesign.app.ui.screens.home.HomeScreen
 import com.sysdesign.app.ui.screens.onboarding.OnboardingScreen
 import com.sysdesign.app.ui.screens.progress.ProgressScreen
+import com.sysdesign.app.ui.screens.question.PracticeScreen
 import com.sysdesign.app.ui.screens.question.QuestionScreen
 import com.sysdesign.app.ui.screens.settings.SettingsScreen
 
@@ -62,7 +65,11 @@ object Dest {
     const val PROGRESS = "progress"
     const val SETTINGS = "settings"
 
+    const val PRACTICE = "practice?topic={topic}"
+    const val MISTAKES = "mistakes"
+
     fun reviewQuestion(questionId: String) = "question/$questionId"
+    fun practice(topic: Topic? = null) = if (topic == null) "practice" else "practice?topic=${topic.name}"
 }
 
 private data class Tab(val route: String, val label: String, val icon: Int)
@@ -204,6 +211,32 @@ fun SysDesignNavHost(
                             nav.popBackStack()
                             if (tabs.any { it.route == route }) openTab(route)
                             else nav.navigate(route) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(
+                    route = Dest.PRACTICE,
+                    arguments = listOf(navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                ) { backStack ->
+                    val topic = backStack.arguments?.getString("topic")?.let { t -> Topic.entries.firstOrNull { it.name == t } }
+                    PracticeScreen(
+                        state = state,
+                        repository = repository,
+                        mode = PracticeMode.PRACTICE,
+                        initialTopic = topic,
+                        onBack = { nav.popBackStack() },
+                        onSwitchToPractice = {},
+                    )
+                }
+                composable(Dest.MISTAKES) {
+                    PracticeScreen(
+                        state = state,
+                        repository = repository,
+                        mode = PracticeMode.MISTAKES,
+                        initialTopic = null,
+                        onBack = { nav.popBackStack() },
+                        onSwitchToPractice = {
+                            nav.navigate(Dest.practice()) { popUpTo(Dest.MISTAKES) { inclusive = true } }
                         },
                     )
                 }

@@ -4,6 +4,7 @@ import com.sysdesign.app.data.model.AnswerRecord
 import com.sysdesign.app.data.model.AppState
 import com.sysdesign.app.data.model.CardSchedule
 import com.sysdesign.app.data.model.GameScore
+import com.sysdesign.app.data.model.PracticeRecord
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -24,6 +25,7 @@ import kotlin.math.max
 @Serializable
 data class SyncPayload(
     val answers: List<AnswerRecord> = emptyList(),
+    val practice: List<PracticeRecord> = emptyList(),
     val cards: List<CardSchedule> = emptyList(),
     val games: List<GameScore> = emptyList(),
     val dailyXp: Map<String, Int> = emptyMap(),
@@ -34,6 +36,7 @@ data class SyncPayload(
 
 fun AppState.toPayload() = SyncPayload(
     answers = answers,
+    practice = practice,
     cards = cards.values.toList(),
     games = games,
     dailyXp = dailyXp.mapKeys { it.key.toString() },
@@ -45,7 +48,7 @@ fun AppState.toPayload() = SyncPayload(
 /**
  * Merges what the server returned into local state. Rules (same as the server):
  * answers: one per day, earliest wins · cards: latest review wins · games: union by id ·
- * XP per day: max · streak days: union.
+ * practice answers: union by id · XP per day: max · streak days: union.
  */
 fun AppState.mergeWith(remote: SyncPayload): AppState {
     val answersByDay = (answers + remote.answers)
@@ -64,6 +67,7 @@ fun AppState.mergeWith(remote: SyncPayload): AppState {
     }
     return copy(
         answers = answersByDay,
+        practice = (practice + remote.practice).distinctBy { it.id }.sortedBy { it.at },
         cards = mergedCards,
         games = (games + remote.games).distinctBy { it.id }.sortedBy { it.at },
         dailyXp = mergedXp,

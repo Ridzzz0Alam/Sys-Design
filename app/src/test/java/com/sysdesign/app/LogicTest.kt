@@ -9,6 +9,11 @@ import com.sysdesign.app.data.remote.SyncPayload
 import com.sysdesign.app.data.remote.mergeWith
 import com.sysdesign.app.domain.DailyPicker
 import com.sysdesign.app.domain.Levels
+import com.sysdesign.app.domain.Practice
+import com.sysdesign.app.domain.Xp
+import com.sysdesign.app.data.model.PracticeMode
+import com.sysdesign.app.data.model.PracticeRecord
+import com.sysdesign.app.data.model.Topic
 import com.sysdesign.app.domain.Srs
 import com.sysdesign.app.domain.Streaks
 import org.junit.Assert.assertEquals
@@ -95,5 +100,52 @@ class LogicTest {
         assertEquals(8, merged.cards["c"]!!.intervalDays)
         assertEquals(mapOf(1L to 30, 2L to 5), merged.dailyXp)
         assertEquals(setOf(2L), merged.activeDays)
+    }
+
+    private fun practice(qid: String, correct: Boolean, at: Long, day: Long = 1, mode: PracticeMode = PracticeMode.PRACTICE, xp: Int = 0) =
+        PracticeRecord("p$at", qid, 0, correct, mode, day, at, xp)
+
+    @Test fun mistakesQueueUsesTheLatestAttempt() {
+        val (a, b, c) = QuestionBank.all.take(3).map { it.id }
+        val st = AppState(
+            answers = listOf(AnswerRecord(1, a, 0, false, 10), AnswerRecord(2, b, 0, false, 20), AnswerRecord(3, c, 0, true, 30)),
+            practice = listOf(practice(a, true, 40), practice(c, false, 50)),
+        )
+        // a was fixed later, b is still wrong, c was answered right then wrong in practice.
+        assertEquals(listOf(b, c), Practice.mistakes(st, today = 3).map { it.id })
+    }
+
+    @Test fun practiceRoundHidesTodaysUnansweredDailyQuestion() {
+        val st = AppState()
+        val daily = DailyPicker.questionFor(st, 500).id
+        val round = Practice.round(st, 500, topic = null, seed = 1, size = QuestionBank.all.size)
+        assertTrue(round.none { it.id == daily })
+        assertEquals(QuestionBank.all.size - 1, round.size)
+    }
+
+    @Test fun practiceRoundFiltersByTopicAndPrefersUnseen() {
+        val dbQuestions = QuestionBank.all.filter { it.topic == Topic.DATABASES }
+        val seen = dbQuestions.take(dbQuestions.size - 2).map { it.id }
+        val st = AppState(
+            answers = listOf(AnswerRecord(500, "x", 0, true, 1)), // daily done, nothing hidden
+            practice = seen.mapIndexed { i, id -> practice(id, true, 100L + i) },
+        )
+        val round = Practice.round(st, 500, Topic.DATABASES, seed = 7, size = 3)
+        assertTrue(round.all { it.topic == Topic.DATABASES })
+        assertTrue(round.take(2).none { it.id in seen })
+        assertEquals(seen.first(), round[2].id) // then the one tried longest ago
+    }
+
+    @Test fun practiceXpIsCappedPerDay() {
+        val nearCap = AppState(practice = listOf(practice("q", true, 1, day = 5, xp = Xp.PRACTICE_DAILY_CAP - 3)))
+        assertEquals(3, Practice.xpFor(nearCap, 5, PracticeMode.MISTAKES, correct = true))
+        assertEquals(Xp.MISTAKE_FIXED, Practice.xpFor(nearCap, 6, PracticeMode.MISTAKES, correct = true))
+        assertEquals(Xp.PRACTICE_CORRECT, Practice.xpFor(AppState(), 5, PracticeMode.PRACTICE, correct = true))
+    }
+
+    @Test fun mergeUnionsPracticeById() {
+        val local = AppState(practice = listOf(practice("a", true, 1), practice("b", false, 2)))
+        val remote = SyncPayload(practice = listOf(practice("b", false, 2), practice("c", true, 3)))
+        assertEquals(listOf("p1", "p2", "p3"), local.mergeWith(remote).practice.map { it.id })
     }
 }

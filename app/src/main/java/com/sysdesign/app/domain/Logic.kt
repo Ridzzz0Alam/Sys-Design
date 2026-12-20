@@ -6,6 +6,7 @@ import com.sysdesign.app.data.model.AppState
 import com.sysdesign.app.data.model.CardSchedule
 import com.sysdesign.app.data.model.Flashcard
 import com.sysdesign.app.data.model.GameType
+import com.sysdesign.app.data.model.PracticeMode
 import com.sysdesign.app.data.model.Question
 import com.sysdesign.app.data.model.Topic
 import java.time.DayOfWeek
@@ -25,6 +26,11 @@ object Xp {
     const val WRONG_ANSWER = 10
     const val CARD_REVIEW = 2
     const val MILESTONE_BONUS = 50
+    const val PRACTICE_CORRECT = 5
+    const val PRACTICE_WRONG = 1
+    const val MISTAKE_FIXED = 10
+    /** Most XP that extra practice and the mistakes queue can give per day, so the daily question stays the main source. */
+    const val PRACTICE_DAILY_CAP = 100
 }
 
 /** Levels grow by 100 XP more each time: L1→2 needs 100, L2→3 needs 200, ... */
@@ -186,6 +192,63 @@ object DailyPicker {
     }
 }
 
+/** Extra practice rounds and the mistakes queue. */
+object Practice {
+    const val ROUND_SIZE = 5
+
+    private data class Attempt(val questionId: String, val correct: Boolean, val at: Long)
+
+    private fun AppState.attempts(): List<Attempt> =
+        answers.map { Attempt(it.questionId, it.correct, it.at) } +
+            practice.map { Attempt(it.questionId, it.correct, it.at) }
+
+    /** Today's daily question while it is still unanswered: kept out of practice so it isn't spoiled. */
+    private fun hiddenDaily(state: AppState, today: Long): String? =
+        if (state.answers.any { it.day == today }) null else DailyPicker.questionFor(state, today).id
+
+    /**
+     * Questions whose most recent attempt was wrong, oldest mistake first.
+     * Answering one correctly (anywhere) takes it out of the queue.
+     */
+    fun mistakes(state: AppState, today: Long): List<Question> {
+        val hidden = hiddenDaily(state, today)
+        return state.attempts()
+            .groupBy { it.questionId }
+            .mapValues { (_, list) -> list.maxBy { it.at } }
+            .values
+            .filter { !it.correct && it.questionId != hidden }
+            .sortedBy { it.at }
+            .mapNotNull { QuestionBank.byId[it.questionId] }
+    }
+
+    /**
+     * A practice round from [topic] (or the chosen topics): questions never tried first,
+     * then the ones tried longest ago. [seed] varies the order between rounds.
+     */
+    fun round(state: AppState, today: Long, topic: Topic?, seed: Long, size: Int = ROUND_SIZE): List<Question> {
+        val topics = topic?.let { setOf(it) } ?: state.settings.topics.ifEmpty { Topic.entries.toSet() }
+        val hidden = hiddenDaily(state, today)
+        val lastTried = state.attempts().groupBy { it.questionId }.mapValues { (_, l) -> l.maxOf { it.at } }
+        val pool = QuestionBank.all.filter { it.topic in topics && it.id != hidden }
+        val random = kotlin.random.Random(seed)
+        val (fresh, seen) = pool.partition { it.id !in lastTried }
+        return (fresh.shuffled(random) + seen.sortedBy { lastTried[it.id] }).take(size)
+    }
+
+    /** XP already earned from practice today (after the cap). */
+    fun xpToday(state: AppState, today: Long): Int = state.practice.filter { it.day == today }.sumOf { it.xp }
+
+    /** XP for one attempt, limited by what is left of today's [Xp.PRACTICE_DAILY_CAP]. */
+    fun xpFor(state: AppState, today: Long, mode: PracticeMode, correct: Boolean): Int {
+        val raw = when {
+            !correct -> Xp.PRACTICE_WRONG
+            mode == PracticeMode.MISTAKES -> Xp.MISTAKE_FIXED
+            else -> Xp.PRACTICE_CORRECT
+        }
+        return raw.coerceAtMost((Xp.PRACTICE_DAILY_CAP - xpToday(state, today)).coerceAtLeast(0))
+    }
+}
+
 /** Derived numbers shown across the app. */
 data class Stats(
     val xp: Int,
@@ -203,6 +266,9 @@ data class Stats(
     val bestScores: Map<GameType, Int>,
     val fastestMatchMillis: Long?,
     val accuracyByTopic: Map<Topic, Float>,
+    /** Questions waiting in the mistakes queue. */
+    val mistakes: Int,
+    val practicedToday: Int,
 )
 
 fun AppState.stats(today: Long = Days.today()): Stats {
@@ -228,5 +294,7 @@ fun AppState.stats(today: Long = Days.today()): Stats {
             val list = byTopic[t].orEmpty()
             if (list.isEmpty()) 0f else list.count { it.correct }.toFloat() / list.size
         },
+        mistakes = Practice.mistakes(this, today).size,
+        practicedToday = practice.count { it.day == today },
     )
 }

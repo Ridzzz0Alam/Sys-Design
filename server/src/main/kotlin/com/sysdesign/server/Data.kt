@@ -21,6 +21,18 @@ import kotlin.math.max
 data class AnswerRecord(val day: Long, val questionId: String, val chosen: Int, val correct: Boolean, val at: Long)
 
 @Serializable
+data class PracticeRecord(
+    val id: String,
+    val questionId: String,
+    val chosen: Int,
+    val correct: Boolean,
+    val mode: String,
+    val day: Long,
+    val at: Long,
+    val xp: Int = 0,
+)
+
+@Serializable
 data class CardSchedule(
     val cardId: String,
     val ease: Double = 2.5,
@@ -38,6 +50,7 @@ data class GameScore(val id: String, val game: String, val day: Long, val score:
 @Serializable
 data class SyncPayload(
     val answers: List<AnswerRecord> = emptyList(),
+    val practice: List<PracticeRecord> = emptyList(),
     val cards: List<CardSchedule> = emptyList(),
     val games: List<GameScore> = emptyList(),
     val dailyXp: Map<String, Int> = emptyMap(),
@@ -55,6 +68,18 @@ object Answers : Table("answers") {
     val correct = bool("correct")
     val answeredAt = long("answered_at")
     override val primaryKey = PrimaryKey(day)
+}
+
+object PracticeAnswers : Table("practice_answers") {
+    val id = text("id")
+    val questionId = text("question_id")
+    val chosen = integer("chosen")
+    val correct = bool("correct")
+    val mode = text("mode")
+    val day = long("day")
+    val answeredAt = long("answered_at")
+    val xp = integer("xp")
+    override val primaryKey = PrimaryKey(id)
 }
 
 object FlashcardReviews : Table("flashcard_reviews") {
@@ -139,6 +164,12 @@ class SyncService(private val db: Database) {
             answers = Answers.selectAll().map {
                 AnswerRecord(it[Answers.day], it[Answers.questionId], it[Answers.chosen], it[Answers.correct], it[Answers.answeredAt])
             },
+            practice = PracticeAnswers.selectAll().orderBy(PracticeAnswers.answeredAt).map {
+                PracticeRecord(
+                    it[PracticeAnswers.id], it[PracticeAnswers.questionId], it[PracticeAnswers.chosen], it[PracticeAnswers.correct],
+                    it[PracticeAnswers.mode], it[PracticeAnswers.day], it[PracticeAnswers.answeredAt], it[PracticeAnswers.xp],
+                )
+            },
             cards = FlashcardReviews.selectAll().map {
                 CardSchedule(
                     it[FlashcardReviews.cardId], it[FlashcardReviews.ease], it[FlashcardReviews.intervalDays],
@@ -191,6 +222,18 @@ class SyncService(private val db: Database) {
                     }
                 }
             }
+
+            // Practice answers: union by id.
+            val existingPractice = PracticeAnswers.selectAll().map { it[PracticeAnswers.id] }.toSet()
+            incoming.practice
+                .filter { it.id !in existingPractice && it.mode in setOf("PRACTICE", "MISTAKES") }
+                .distinctBy { it.id }
+                .forEach { p ->
+                    PracticeAnswers.insert {
+                        it[id] = p.id; it[questionId] = p.questionId; it[chosen] = p.chosen; it[correct] = p.correct
+                        it[mode] = p.mode; it[day] = p.day; it[answeredAt] = p.at; it[xp] = p.xp
+                    }
+                }
 
             // Games: union by id.
             val existingGames = GameScores.selectAll().map { it[GameScores.id] }.toSet()

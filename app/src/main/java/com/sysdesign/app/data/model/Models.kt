@@ -51,6 +51,23 @@ data class AnswerRecord(
 )
 
 @Serializable
+enum class PracticeMode { PRACTICE, MISTAKES }
+
+/** One answer given outside the daily question: extra practice or the mistakes queue. */
+@Serializable
+data class PracticeRecord(
+    val id: String,
+    val questionId: String,
+    val chosen: Int,
+    val correct: Boolean,
+    val mode: PracticeMode,
+    val day: Long,
+    val at: Long,
+    /** XP actually awarded (after the daily practice cap). */
+    val xp: Int = 0,
+)
+
+@Serializable
 data class CardSchedule(
     val cardId: String,
     val ease: Double = 2.5,
@@ -101,6 +118,8 @@ data class AppState(
     val onboarded: Boolean = false,
     val settings: Settings = Settings(),
     val answers: List<AnswerRecord> = emptyList(),
+    /** Extra practice and mistakes-queue answers. They never replace the daily answer. */
+    val practice: List<PracticeRecord> = emptyList(),
     val cards: Map<String, CardSchedule> = emptyMap(),
     val games: List<GameScore> = emptyList(),
     /** XP earned per epoch day. */

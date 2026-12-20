@@ -53,6 +53,7 @@ import com.sysdesign.app.data.model.AppState
 import com.sysdesign.app.data.model.GameType
 import com.sysdesign.app.domain.DailyPicker
 import com.sysdesign.app.domain.Days
+import com.sysdesign.app.domain.Practice
 import com.sysdesign.app.domain.Levels
 import com.sysdesign.app.domain.stats
 import com.sysdesign.app.ui.components.AnimatedFlame
@@ -303,6 +304,31 @@ private fun HomeContent(
                 subtitle = if (stats.gamesDoneToday.size == GameType.entries.size) "All cleared!" else "Daily drills",
                 dots = GameType.entries.map { it in stats.gamesDoneToday },
                 onClick = { onNavigate(Dest.GAMES) },
+            )
+        }
+
+        // Extra practice + mistakes queue
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            PracticeCard(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = R.drawable.ic_practice,
+                accent = Palette.Ice,
+                title = "Extra practice",
+                metric = if (stats.practicedToday == 0) "${Practice.ROUND_SIZE} Qs" else "${stats.practicedToday} today",
+                subtitle = "Rounds by topic",
+                onClick = { onNavigate(Dest.practice()) },
+            )
+            PracticeCard(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = R.drawable.ic_mistakes,
+                accent = Palette.Coral,
+                title = "Mistakes",
+                metric = if (stats.mistakes == 0) "Clear" else "${stats.mistakes} to fix",
+                subtitle = if (stats.mistakes == 0) "Nothing to redo" else "Redo wrong answers",
+                onClick = { onNavigate(Dest.MISTAKES) },
             )
         }
 

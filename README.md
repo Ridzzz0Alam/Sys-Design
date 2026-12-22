@@ -2,11 +2,9 @@
 
 # Sys Design
 
-**An Android app for practising system design a little every day, built with Kotlin and Jetpack Compose.**
+**An Android app built with Kotlin and Jetpack Compose for practising system design a little every day.**
 
-Answer one question a day, keep your streak alive, review flashcards just before you forget them,
-and play short games on request flows, bottlenecks and capacity maths. It works fully offline, with
-no account.
+Answer one question a day to keep your streak alive and review flashcards right before you forget them. You can also play quick games on request flows and bottlenecks alongside capacity maths. Everything works offline with no account needed.
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
@@ -14,7 +12,7 @@ no account.
 ![Ktor](https://img.shields.io/badge/Sync-Ktor%20%C2%B7%20Neon%20Postgres-2563EB?logo=ktor&logoColor=white)
 ![Offline](https://img.shields.io/badge/works-offline-34D399)
 
-<img src="docs/screenshots/banner.png" alt="Sys Design: home screen, question links and key terms, a flashcard, and progress charts" width="100%" />
+<img src="docs/screenshots/banner.png" alt="Sys Design app screens showing the home dashboard and daily question links plus flashcards and progress charts" width="100%" />
 
 </div>
 
@@ -39,72 +37,59 @@ no account.
 
 ## Overview
 
-Sys Design turns system design study into a short daily habit. The questions, flashcards and games
-ship inside the app, and your progress is stored on the phone. A small server for backing progress up
-to a Postgres database is included, but you don't need it.
+Sys Design turns system design study into a short daily habit. Every question and flashcard ships inside the app alongside all four mini-games while your progress stays saved right on your phone. A lightweight server for backing progress up to Postgres is also included whenever you want it though you never have to run it.
 
-Highlights:
+Here is what comes inside the app.
 
-- **Question of the day:** 120 original questions across five topics, each with an explanation and a
-  reason for every option.
-- **Links about that exact question:** one or two hand-picked articles or docs, plus tappable key
-  terms such as `CRDT` or `Yjs`.
-- **150 flashcards** with spaced repetition (SM-2), and a "Learn more" link on the back of each one.
-- **74 lessons** in a Learn tab, from CAP and caching to RAG and AI agents.
-- **Four mini-games**, including back-of-the-envelope capacity maths.
-- **A review queue** that brings back your mistakes until they stick.
-- **Streaks, XP and levels**, reminders, and a home-screen widget.
+- **Question of the day** gives you 120 original questions across five topics where each one includes a full explanation and a reason for every option.
+- **Focused reading links** surface one or two hand-picked articles or docs about that exact question along with tappable key terms like `CRDT` or `Yjs`.
+- **150 flashcards** powered by SM-2 spaced repetition with a Learn more link tucked on the back of every card.
+- **74 lessons** in a dedicated Learn tab covering everything from CAP and caching to RAG and AI agents.
+- **Four mini-games** that include back-of-the-envelope capacity maths.
+- **A review queue** that brings back missed questions on a schedule until they actually stick.
+- **Streaks and levels** paired with XP plus local reminders and a home-screen widget.
 
 ## Features
 
 ### Daily question
-- One multiple-choice question a day from the topics you choose: Databases, Infrastructure, APIs,
-  Distributed theory and Product design. Each is rated Core, Senior or Staff.
-- After you answer you get an explanation, and **Compare all 4 options** says why each one works or
-  fails. Some questions also include a flow diagram.
-- **Read more** links to reading on exactly what was asked, and **Key terms** explains the buzzwords.
-  Both appear only after you answer, so they give nothing away.
-- **Open the full lesson** jumps to the matching topic in Learn.
+- You get one multiple-choice question each day pulled from the topics you pick across Databases and Infrastructure as well as APIs and Distributed theory plus Product design. Every question is tagged as Core or Senior or Staff.
+- Once you answer you see a clear explanation and can open **Compare all 4 options** to read why each choice works or breaks down. Several questions also come with a visual flow diagram.
+- **Read more** points directly to articles on the exact scenario you just answered while **Key terms** unpacks the buzzwords. Both stay hidden until after you pick an answer so nothing gets spoiled.
+- **Open the full lesson** takes you straight to the matching guide in the Learn tab.
 
 ### Practice and review
-- **Extra practice:** five-question rounds by topic and difficulty. Today's question is kept out
-  until you've answered it.
-- **Review queue:** a question you got wrong is due straight away. Once you get it right it comes back
-  after 3 days, then after 14, and then leaves the queue.
+- **Extra practice** runs five-question rounds filtered by topic and difficulty. Today's daily question stays out of the pool until you have answered it.
+- **Review queue** shows any question you missed right away. After you get it right it returns 3 days later and then again after 14 days before clearing out of the queue.
 
 ### Flashcards
-- 150 terms, 30 per topic. Tap to flip, then grade **Again**, **Hard**, **Good** or **Easy**, or swipe
-  left for Again and right for Good.
-- The SM-2 algorithm decides when each card returns, with up to 10 new cards a day.
-- **Drill by topic** when you want to focus on one area.
+- Browse 150 terms split evenly with 30 cards per topic. Tap a card to flip it and grade yourself with **Again** or **Hard** or **Good** or **Easy**. You can also swipe left for Again and right for Good.
+- The SM-2 algorithm schedules when each card comes back while introducing up to 10 new cards a day.
+- Use **Drill by topic** whenever you want to focus on a single area.
 
 ### Learn
-- 74 topics and sub-topics with a summary, key takeaways and links, plus search.
-- Topics that are also on [roadmap.sh/system-design](https://roadmap.sh/system-design) show the free
-  resources listed there. The others, such as RAG and AI agents, use hand-picked links.
-- Mark a topic as learned to track your progress and earn XP.
+- Explore 74 topics and sub-topics complete with summaries and key takeaways plus curated links and instant search.
+- Topics that appear on [roadmap.sh/system-design](https://roadmap.sh/system-design) pull in the free resources listed there while newer topics like RAG and AI agents use hand-picked links.
+- Mark any topic as learned to track your progress and earn XP.
 
 ### Mini-games
-- **Match the term:** pair five terms with their definitions against the clock.
-- **Order the request flow:** put the six steps of a real process in the right order.
-- **Spot the bottleneck:** read the symptoms and find what is choking the system, 20 seconds a round.
-- **Capacity math:** estimate QPS, storage and bandwidth, with a cheat sheet to help.
+- **Match the term** challenges you to pair five terms with their definitions against the clock.
+- **Order the request flow** asks you to arrange six steps of a real system process into the right sequence.
+- **Spot the bottleneck** gives you 20 seconds a round to read system symptoms and identify what is choking throughput.
+- **Capacity math** trains your QPS and storage plus bandwidth estimates with a built-in cheat sheet whenever you need a quick reference.
 
 ### Streaks and progress
-- A daily streak with **freezes** that cover a missed day (up to 3 saved). You earn one, plus bonus XP,
-  at 7, 30, 100 and 365 days.
-- XP and levels, from Intern Architect to Principal Architect.
-- Stats: a 16-week activity map, accuracy by topic, XP charts, personal bests and answer history.
+- Keep a daily streak going with **freezes** that protect a missed day up to 3 saved at a time. You earn a fresh freeze and bonus XP at 7 then 30 then 100 and 365 days.
+- Level up with XP all the way from Intern Architect to Principal Architect.
+- Track your growth with a 16-week activity map and topic accuracy breakdowns alongside XP charts plus personal bests and your full answer history.
 
-### Reminders, widget and look
-- A daily reminder at the time you pick, an optional "streak at risk" nudge at 8 PM and an optional
-  Sunday summary. All are scheduled on the phone, without Firebase.
-- A **home-screen widget** with your streak and whether today's question is done.
-- **Light and dark themes**, or follow the phone.
+### Reminders plus widget and themes
+- Set a daily reminder at whatever time suits you along with an optional streak-at-risk nudge at 8 PM and an optional Sunday summary. Every reminder runs locally on your phone without Firebase.
+- Pin the **home-screen widget** to glance at your streak and see whether today's question is done.
+- Switch between **light and dark themes** or let the app follow your phone.
 
 ## Screenshots
 
-> Taken on a OnePlus 7 (Android 12) with sample progress.
+> Captured on a OnePlus 7 running Android 12 with sample progress.
 
 ### Every day
 
@@ -132,8 +117,7 @@ Highlights:
 
 ## Install
 
-There is no packaged download yet, so build it from source. You need Android Studio (or the Android
-SDK command-line tools), JDK 17 or newer, and a phone with USB or wireless debugging turned on.
+There is no pre-built APK download yet so you will need to build the app from source. Make sure you have Android Studio or the Android SDK command-line tools along with JDK 17 or newer plus a phone with USB or wireless debugging enabled.
 
 ```bash
 git clone https://github.com/Ridzzz0Alam/sysdesign.git
@@ -142,29 +126,24 @@ cd sysdesign
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Use the **release** build on a real phone: it scrolls noticeably more smoothly than a debug build. It
-is signed with your computer's debug key, so it installs straight away, and updates built on the same
-computer keep your progress.
+Use the **release** build on a real phone because it scrolls much more smoothly than a debug build. It is signed with your computer's debug key so it installs right away and future updates built on the same machine preserve your progress.
 
-In Android Studio, open the project folder, let Gradle sync, choose the **app** configuration and
-press Run.
+If you prefer Android Studio simply open the project folder and wait for Gradle to sync then pick the **app** configuration and press Run.
 
 ## First launch
 
 1. Pick the **topics** you want questions from.
 2. Choose your **reminder time** and allow notifications.
-3. Answer your first question. Your streak starts there.
+3. Answer your first question to kick off your streak.
 
-You can change the topics, reminders and theme later in **Settings** (top right on the home screen).
+You can adjust your topics and reminders or switch themes anytime in **Settings** at the top right of the home screen.
 
 ## Sync (optional)
 
-Sync keeps a copy of your progress in your own [Neon](https://neon.com) Postgres database. The phone
-never holds the database password: it talks to the small server in `server/`, and only that server
-talks to Neon.
+Sync keeps a backup of your progress in your own [Neon](https://neon.com) Postgres database. Your phone never stores the database password because it only talks to the small server inside `server/` and that server handles the connection to Neon.
 
-1. Create a Neon project, open **Connect** and copy the connection string.
-2. Copy the example settings and fill them in:
+1. Create a Neon project then open **Connect** and copy your connection string.
+2. Copy the example settings file and fill in your values.
 
    ```bash
    cp server/.env.example server/.env
@@ -174,10 +153,10 @@ talks to Neon.
    | Variable | What it is |
    |---|---|
    | `DATABASE_URL` | The Neon connection string |
-   | `API_TOKEN` | A long random secret (at least 16 characters), also entered in the app |
-   | `PORT` | Port to listen on, 8080 by default |
+   | `API_TOKEN` | A long random secret of at least 16 characters that you also enter in the app |
+   | `PORT` | Port to listen on defaulting to 8080 |
 
-3. Start the server. It creates its tables on the first run.
+3. Start the server and it will create all tables automatically on the first run.
 
    ```bash
    ./gradlew :server:run
@@ -188,92 +167,205 @@ talks to Neon.
    docker run --env-file server/.env -p 8080:8080 sys-design-server
    ```
 
-4. In the app, open **Settings → Sync with Neon**, enter the server URL and the same token, tap
-   **Save**, then **Sync now**.
+4. Inside the app open **Settings -> Sync with Neon** then enter your server URL and matching token before tapping **Save** and **Sync now**.
 
    | Where the app runs | Server URL |
    |---|---|
    | Android emulator | `http://10.0.2.2:8080` |
    | Phone on the same Wi-Fi | `http://<your-computer-IP>:8080` |
-   | Anywhere | The `https://` address of wherever you host the server |
+   | Anywhere | The `https://` address where you host the server |
 
-The app then syncs about 30 seconds after a change, every 6 hours in the background, and when you pull
-down on the home screen. Use `https://` for anything outside your own network, because plain `http://`
-sends the token unencrypted.
+Once configured the app syncs roughly 30 seconds after any change and every 6 hours in the background plus whenever you pull down on the home screen. Always use `https://` outside your home network because plain `http://` sends your token unencrypted.
 
 ## Privacy and cost
 
-- **Your progress stays on the phone** unless you set up sync, and then it goes only to your server.
-- There are no accounts, ads or analytics.
-- Without sync, the app goes online only to fetch the Learn resource list from GitHub. Links open in
-  your browser.
-- Keep `server/.env` private. It holds your database password and is ignored by Git.
-- The app is free to run. Sync costs whatever your database and host charge; Neon has a free plan.
+- **Your progress stays on your phone** unless you turn on sync and even then it only goes to your own server.
+- There are no accounts or ads or analytics anywhere in the app.
+- Without sync the app only reaches out to the network to fetch the Learn resource list from GitHub while external links open in your browser.
+- Keep `server/.env` private because it contains your database password and stays ignored by Git.
+- The app itself costs nothing to run. Sync only costs whatever your database and host charge and Neon offers a free tier.
 
 ## Tech stack
 
 | Area | Choice |
 |---|---|
 | Language | Kotlin 2.2 |
-| UI | Jetpack Compose, Material 3, Navigation Compose |
+| UI | Jetpack Compose with Material 3 and Navigation Compose |
 | Widget | Jetpack Glance |
-| Background work | WorkManager for sync, AlarmManager for reminders |
-| Storage | One JSON file in private app storage, written atomically (`kotlinx.serialization`) |
+| Background work | WorkManager for sync and AlarmManager for reminders |
+| Storage | One JSON file in private app storage written atomically with `kotlinx.serialization` |
 | Networking | Ktor client with OkHttp |
-| Server | Ktor 3, Exposed, Flyway, HikariCP |
+| Server | Ktor 3 with Exposed and Flyway plus HikariCP |
 | Database | PostgreSQL on Neon |
-| Build | Gradle 9.4 (Kotlin DSL), Android Gradle Plugin 9.2 |
-| Platform | `minSdk 26`, `targetSdk 36`, `compileSdk 36` |
+| Build | Gradle 9.4 (Kotlin DSL) and Android Gradle Plugin 9.2 |
+| Platform | `minSdk 26` targeting `targetSdk 36` and `compileSdk 36` |
 
 ## How it works
 
-```
- Compose screens ──> ProgressRepository ──> LocalStore (one JSON file)          offline
-                          │        │
-                          │        └── domain/Logic.kt (streaks, SM-2, XP, review queue)
-                          │
-                          └── SyncWorker ──> Ktor server ──> Neon Postgres      optional
-                                                 │
-                                    merged progress comes back to the phone
+### Architecture
 
- Learn tab ──> RoadmapStore ──> roadmap.sh topic files on GitHub (kept for offline use)
+The phone is the source of truth. Everything inside the app works offline, and the cloud side is an
+optional backup.
+
+```mermaid
+flowchart TB
+    github["roadmap.sh topics<br/>on GitHub"]
+
+    subgraph phone["Android app (works offline)"]
+        roadmap["RoadmapStore<br/>saved Learn links"]
+        ui["Compose screens"]
+        repo["ProgressRepository"]
+        logic["Domain logic<br/>streaks, SM-2, XP, reviews"]
+        store[("LocalStore<br/>JSON file")]
+        widget["Home-screen<br/>widget"]
+        worker["SyncWorker<br/>background sync"]
+    end
+
+    subgraph cloud["Sync (optional)"]
+        api["Ktor server"]
+        db[("Neon<br/>Postgres")]
+    end
+
+    github -->|"weekly refresh"| roadmap
+    roadmap --> ui
+    ui -->|"answers, reviews, scores"| repo
+    repo --- logic
+    repo -->|"saves"| store
+    repo -.->|"schedules"| worker
+    store -->|"live state"| ui
+    store --> widget
+    worker <-->|"JSON + token"| api
+    api <-->|"SQL over TLS"| db
+
+    classDef app fill:#2563EB,stroke:#1E3A8A,color:#FFFFFF
+    classDef data fill:#0E8F75,stroke:#085E4C,color:#FFFFFF
+    classDef ext fill:#475569,stroke:#1E293B,color:#FFFFFF
+    class ui,widget,repo,logic,worker,roadmap,api app
+    class store,db data
+    class github ext
+    style phone fill:none,stroke:#2563EB,stroke-width:1.5px
+    style cloud fill:none,stroke:#0E8F75,stroke-width:1.5px
 ```
 
-- **Offline first.** Every change goes through `ProgressRepository` and is saved on the phone before
-  anything touches the network. The file is written to a temporary copy and then swapped in, so a
-  crash can't leave it half-written.
-- **Daily question.** The pick depends on the date and your topics. It stays the same all day and
-  prefers questions you haven't had yet.
-- **Links.** Each question has its own links (`QuestionLinks`), and one shared glossary (`Glossary`)
-  feeds both the key-term chips and the flashcards. Tests check that every question and card is covered.
-- **Merging.** The phone and the server use the same rules, so syncing twice is harmless:
+### Sync flow
+
+One request does both directions: the phone sends its progress, the server merges it and the merged
+result comes back.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant App as Android app
+    participant File as LocalStore
+    participant API as Ktor server
+    participant DB as Neon Postgres
+
+    App->>File: Save the change
+    Note over App,File: Wait 30 seconds after the last change
+    App->>API: POST /api/sync with progress and token
+    alt Token is wrong
+        API-->>App: 401 Unauthorized
+    else Token is valid
+        API->>DB: Merge in one transaction
+        API->>DB: Read the merged progress
+        DB-->>API: All rows
+        API-->>App: Merged progress
+        App->>File: Merge and save
+    end
+    Note over App,API: If a background sync fails, WorkManager retries it later
+```
+
+### Cloud deployment (planned)
+
+The server is not hosted yet. This is the target setup, chosen because both Cloud Run and Neon scale
+to zero when idle, which suits an app with one user and a few syncs a day.
+
+```mermaid
+flowchart LR
+    dev["Developer machine"]
+    phone["Android app"]
+
+    subgraph gcp["Google Cloud"]
+        direction TB
+        registry["Artifact Registry<br/>Docker image"]
+        run["Cloud Run<br/>Ktor server<br/>0 to 1 instances"]
+        secrets["Secret Manager<br/>DATABASE_URL<br/>API_TOKEN"]
+        registry -->|"deploy"| run
+        secrets -->|"environment"| run
+    end
+
+    subgraph neon["Neon"]
+        db[("Serverless Postgres<br/>Flyway migrations")]
+    end
+
+    dev -->|"push image"| registry
+    phone <-->|"HTTPS + bearer token"| run
+    run <-->|"SQL over TLS"| db
+
+    classDef app fill:#2563EB,stroke:#1E3A8A,color:#FFFFFF
+    classDef data fill:#0E8F75,stroke:#085E4C,color:#FFFFFF
+    classDef ext fill:#475569,stroke:#1E293B,color:#FFFFFF
+    class phone,run app
+    class db data
+    class dev,registry,secrets ext
+    style gcp fill:none,stroke:#2563EB,stroke-width:1.5px
+    style neon fill:none,stroke:#0E8F75,stroke-width:1.5px
+```
+
+### Review queue
+
+A missed question keeps coming back until you have proved you remember it.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Needs fix (due now)" as Fix
+    state "3-day check" as Three
+    state "14-day check" as Fourteen
+    state "Out of the queue" as Done
+
+    [*] --> Fix: Wrong answer
+    Fix --> Three: Correct
+    Three --> Fourteen: Correct when due
+    Fourteen --> Done: Correct when due
+    Three --> Fix: Wrong
+    Fourteen --> Fix: Wrong
+    Done --> Fix: Wrong again later
+```
+
+### Design notes
+
+- **Offline first.** Every update flows through `ProgressRepository` and saves locally before anything touches the network. Writes land in a temporary file before swapping in atomically so a sudden crash can never corrupt your data.
+- **Daily question.** Each day's pick depends on the calendar date and your chosen topics. It stays locked for the whole day while preferring questions you have not seen yet.
+- **Links.** Each question maps to dedicated reading in `QuestionLinks` while a single shared `Glossary` powers both the key-term chips and the flashcards. Automated tests verify that every question and card has coverage.
+- **Merging.** Both the phone and the server follow the exact same merge rules below so syncing twice never creates duplicates.
 
   | Data | Rule |
   |---|---|
-  | Daily answers | One per day; the earliest wins |
+  | Daily answers | One entry per day where the earliest answer wins |
   | Flashcards | The most recent review wins |
-  | Practice, games, lessons, streak days | Combined from both sides |
+  | Practice rounds with games and lessons plus streak days | Combined cleanly from both sides |
   | XP per day | The higher value wins |
 
 ## Project structure
 
 ```
 app/src/main/java/com/sysdesign/app/
-├── MainActivity.kt / SysDesignApp.kt   App entry and a simple dependency container
+├── MainActivity.kt / SysDesignApp.kt   App entry point and simple dependency container
 ├── data/
-│   ├── ProgressRepository.kt           Every progress change goes through here
-│   ├── content/                        Questions, flashcards, games, lessons and links
-│   ├── local/LocalStore.kt             The JSON file on the phone
-│   ├── model/Models.kt                 Data classes
-│   └── remote/                         Sync client, merge rules and roadmap.sh downloads
-├── domain/Logic.kt                     Streaks, SM-2, levels, daily picker and review queue
-├── notify/                             Reminders and notifications
+│   ├── ProgressRepository.kt           Single gateway for every progress update
+│   ├── content/                        Questions and flashcards plus games and lessons and links
+│   ├── local/LocalStore.kt             Atomic JSON persistence on the phone
+│   ├── model/Models.kt                 Core data classes
+│   └── remote/                         Sync client and merge rules plus roadmap.sh fetcher
+├── domain/Logic.kt                     Streaks and SM-2 plus levels and daily picker and review queue
+├── notify/                             Local reminders and notifications
 ├── widget/                             Home-screen widget
-├── work/SyncWorker.kt                  Background sync
-└── ui/                                 Theme, shared components, navigation and screens
+├── work/SyncWorker.kt                  Background sync worker
+└── ui/                                 Theme and shared components plus navigation and screens
 
-server/                                 Ktor sync server, database migrations and Dockerfile
-docs/screenshots/                       README images
+server/                                 Ktor sync server with database migrations and Dockerfile
+docs/screenshots/                       README screenshots
 ```
 
 ## Development
@@ -284,36 +376,32 @@ docs/screenshots/                       README images
 ./gradlew :app:installDebug        # install a debug build on the connected phone
 ```
 
-Where to add content, all under `data/content/`:
+All study content lives inside `data/content/` and you can extend each area in the files below.
 
 | To add | Edit |
 |---|---|
-| A question | `QuestionsCoreTopics.kt` or `QuestionsSystemTopics.kt`, then its links in `QuestionLinks.kt` and its lesson in `QuestionReading.kt` |
-| A flashcard | `FlashcardDeck.kt`, then its link in `Glossary.kt` |
+| A question | `QuestionsCoreTopics.kt` or `QuestionsSystemTopics.kt` plus its links in `QuestionLinks.kt` and lesson mapping in `QuestionReading.kt` |
+| A flashcard | `FlashcardDeck.kt` plus its link in `Glossary.kt` |
 | A key term | `Glossary.kt` |
 | A game round | `GameContent.kt` or `EstimationContent.kt` |
 | A lesson | `LearnLibrary.kt` |
 
-Answers can go in any position, because options are shuffled for each question. The tests also check
-how many questions and cards there are, so update those numbers when you add more.
+Correct answers can sit in any slot because options are shuffled deterministically for every question. The test suite also checks total question and card counts so remember to update those numbers whenever you add new entries.
 
-The sync format is defined in both the app (`data/remote/Sync.kt`) and the server (`Data.kt`). Change
-them together.
+The sync payload schema lives in both the app (`data/remote/Sync.kt`) and the server (`Data.kt`) so be sure to update both files together.
 
 ## Content and credits
 
-- The questions, explanations, flashcards, game rounds and icons are original to this project.
-- Learn resources come from [roadmap.sh](https://roadmap.sh/system-design). Their content is licensed
-  for personal use, so the app downloads the lists on the phone and none of them are stored in this
-  repository.
-- Linked articles, docs and papers belong to their authors. The app only links to them.
+- All questions and explanations along with flashcards and game rounds plus custom icons are original to this project.
+- Learn resources come from [roadmap.sh](https://roadmap.sh/system-design). Because their content is licensed for personal use the app fetches those lists directly on your phone and none of them are stored inside this repository.
+- External articles and documentation plus papers belong to their respective authors and the app simply links out to them.
 
 ## Limitations and roadmap
 
-- It is a personal project: debug-signed, not on the Play Store, and without a packaged release yet.
-- The sync server is built for one person, with a single shared token.
-- Resource links need an internet connection, and outside pages can move or disappear.
-- Next: host the sync server on Google Cloud Run with Neon.
+- This is a personal project that is debug-signed and not published on the Play Store without a packaged release yet.
+- The sync server is designed for a single user with one shared token.
+- External reading links require an internet connection and third-party pages can occasionally move or go offline.
+- Next up is hosting the sync server on Google Cloud Run backed by Neon.
 
 ## Author
 

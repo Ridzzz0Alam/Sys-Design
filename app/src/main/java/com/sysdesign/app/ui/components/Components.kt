@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -186,17 +186,14 @@ fun SectionCard(
     val stripeColor = accent?.let { accessibleAccent(it) }
 
     val body: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            if (stripeColor != null) {
-                Box(
-                    Modifier
-                        .width(3.5.dp)
-                        .fillMaxHeight()
-                        .background(stripeColor),
-                )
-            }
-            Column(Modifier.weight(1f).padding(contentPadding), content = content)
+        // The stripe is drawn rather than laid out: measuring it with IntrinsicSize.Min cut off
+        // the last row of any wrapping chips (FlowRow) inside the card.
+        val stripe = if (stripeColor == null) Modifier else {
+            Modifier
+                .drawBehind { drawRect(stripeColor, size = Size(3.5.dp.toPx(), size.height)) }
+                .padding(start = 3.5.dp)
         }
+        Column(Modifier.fillMaxWidth().then(stripe).padding(contentPadding), content = content)
     }
     if (onClick != null) {
         Surface(

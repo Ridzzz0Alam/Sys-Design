@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="blueprint_navy">#0B1426</color>
-    <color name="blueprint_paper">#F4F7FB</color>
-    <color name="signal_cyan">#2EC5D3</color>
-    <color name="ember">#FF9F43</color>
-    <color name="launcher_bg">#0B1426</color>
+    <color name="blueprint_navy">#11161F</color>
+    <color name="blueprint_paper">#F6F8FB</color>
+    <color name="signal_cyan">#2563EB</color>
+    <color name="ember">#F58220</color>
+    <color name="launcher_bg">#111827</color>
 </resources>

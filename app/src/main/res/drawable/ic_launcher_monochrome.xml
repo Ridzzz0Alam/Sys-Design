@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Top Edge tier with isometric core cutout -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,29.5 L79,41.5 L54,53.5 L29,41.5 Z M54,37.1 L63.2,41.5 L54,45.9 L44.8,41.5 Z" />
+
+    <!-- Middle Compute tier ribbon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,48 L54,60 L79,48 L79,54 L54,66 L29,54 Z" />
+
+    <!-- Bottom Data tier ribbon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,60.5 L54,72.5 L79,60.5 L79,66.5 L54,78.5 L29,66.5 Z" />
+</vector>

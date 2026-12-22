@@ -1,11 +1,132 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- S-shaped data path linking three nodes -->
-    <path android:strokeColor="#2EC5D3" android:strokeWidth="4" android:strokeLineCap="round"
-        android:pathData="M40,38 C62,38 66,50 54,54 C42,58 46,70 68,70" />
-    <path android:fillColor="#2EC5D3" android:pathData="M40,38m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
-    <path android:fillColor="#FF9F43" android:pathData="M54,54m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
-    <path android:fillColor="#2EC5D3" android:pathData="M68,70m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle ground shadow beneath the stack -->
+    <path
+        android:fillColor="#40040914"
+        android:pathData="M54,60.5 L79,72.5 L54,84.5 L29,72.5 Z" />
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM TIER: Data / Storage Layer (Emerald)                         -->
+    <!-- =================================================================== -->
+    <!-- Left extruded wall -->
+    <path
+        android:fillColor="#085E4C"
+        android:pathData="M29,65.5 L54,77.5 L54,82 L29,70 Z" />
+    <!-- Right extruded wall -->
+    <path
+        android:fillColor="#0B7D65"
+        android:pathData="M54,77.5 L79,65.5 L79,70 L54,82 Z" />
+    <!-- Top face -->
+    <path android:pathData="M54,53.5 L79,65.5 L54,77.5 L29,65.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="29"
+                android:startY="53.5"
+                android:endX="79"
+                android:endY="77.5">
+                <item android:offset="0.0" android:color="#19C495" />
+                <item android:offset="1.0" android:color="#0E8F75" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Front crisp specular edge -->
+    <path
+        android:pathData="M29.6,65.5 L54,77.1 L78.4,65.5"
+        android:strokeColor="#6EE7B7"
+        android:strokeWidth="0.9"
+        android:strokeAlpha="0.85"
+        android:strokeLineJoin="round" />
+
+    <!-- Cast shadow from Compute tier onto Data tier (clipped flush to Data top face) -->
+    <path
+        android:fillColor="#3A04201A"
+        android:pathData="M54,53.5 L72.75,62.5 L54,71.5 L35.25,62.5 Z" />
+
+    <!-- =================================================================== -->
+    <!-- MIDDLE TIER: Compute / Service Layer (Signature Cobalt)             -->
+    <!-- =================================================================== -->
+    <!-- Left extruded wall -->
+    <path
+        android:fillColor="#1A44B8"
+        android:pathData="M29,52.5 L54,64.5 L54,69 L29,57 Z" />
+    <!-- Right extruded wall -->
+    <path
+        android:fillColor="#1E3A8A"
+        android:pathData="M54,64.5 L79,52.5 L79,57 L54,69 Z" />
+    <!-- Top face -->
+    <path android:pathData="M54,40.5 L79,52.5 L54,64.5 L29,52.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="29"
+                android:startY="40.5"
+                android:endX="79"
+                android:endY="64.5">
+                <item android:offset="0.0" android:color="#6094FF" />
+                <item android:offset="1.0" android:color="#2563EB" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Front crisp specular edge -->
+    <path
+        android:pathData="M29.6,52.5 L54,64.1 L78.4,52.5"
+        android:strokeColor="#BFDBFE"
+        android:strokeWidth="0.9"
+        android:strokeAlpha="0.9"
+        android:strokeLineJoin="round" />
+
+    <!-- Cast shadow from Edge tier onto Compute tier (clipped flush to Compute top face) -->
+    <path
+        android:fillColor="#380B1945"
+        android:pathData="M54,40.5 L72.75,49.5 L54,58.5 L35.25,49.5 Z" />
+
+    <!-- =================================================================== -->
+    <!-- TOP TIER: Edge / Gateway Layer (Crisp Paper White)                  -->
+    <!-- =================================================================== -->
+    <!-- Left extruded wall -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M29,39.5 L54,51.5 L54,56 L29,44 Z" />
+    <!-- Right extruded wall -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M54,51.5 L79,39.5 L79,44 L54,56 Z" />
+    <!-- Top face -->
+    <path android:pathData="M54,27.5 L79,39.5 L54,51.5 L29,39.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="29"
+                android:startY="27.5"
+                android:endX="79"
+                android:endY="51.5">
+                <item android:offset="0.0" android:color="#FFFFFF" />
+                <item android:offset="1.0" android:color="#E6EEF9" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Front crisp highlight -->
+    <path
+        android:pathData="M29.6,39.5 L54,51.1 L78.4,39.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="0.9"
+        android:strokeLineJoin="round" />
+
+    <!-- Center isometric architectural core node linking all tiers -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M54,34.1 L65.2,39.5 L54,44.9 L42.8,39.5 Z" />
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M54,36.8 L59.6,39.5 L54,42.2 L48.4,39.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,39.5m-1.1,0a1.1,1.1 0,1 1,2.2 0a1.1,1.1 0,1 1,-2.2 0" />
 </vector>

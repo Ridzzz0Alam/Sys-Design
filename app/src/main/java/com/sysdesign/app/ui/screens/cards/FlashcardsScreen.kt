@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -62,6 +63,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sysdesign.app.R
 import com.sysdesign.app.data.ProgressRepository
 import com.sysdesign.app.data.content.FlashcardDeck
+import com.sysdesign.app.data.content.Glossary
 import com.sysdesign.app.data.model.AppState
 import com.sysdesign.app.data.model.Flashcard
 import com.sysdesign.app.data.model.Topic
@@ -73,6 +75,7 @@ import com.sysdesign.app.ui.components.ConfettiBurst
 import com.sysdesign.app.ui.components.ScreenTopBar
 import com.sysdesign.app.ui.components.SectionCard
 import com.sysdesign.app.ui.components.TopicTag
+import com.sysdesign.app.ui.components.openExternalUrl
 import com.sysdesign.app.ui.theme.LocalExtraColors
 import com.sysdesign.app.ui.theme.color
 import com.sysdesign.app.ui.theme.inkColor
@@ -470,6 +473,7 @@ private fun SwipeCard(
     val rotation by animateFloatAsState(if (flipped) 180f else 0f, tween(420, easing = FastOutSlowInEasing), label = "flip")
     val offsetX = remember(card.id, turn) { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val extra = LocalExtraColors.current
     val accent = card.topic.color()
@@ -577,6 +581,10 @@ private fun SwipeCard(
                         ) {
                             Text(card.definition, style = MaterialTheme.typography.headlineSmall)
                         }
+                        Glossary.forCard(card)?.let { term ->
+                            LearnMoreLink(term.source, ink) { openExternalUrl(context, term.url) }
+                            Spacer(Modifier.height(16.dp))
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("← swipe: again", style = MaterialTheme.typography.labelSmall, color = extra.wrong)
                             Text("swipe: good →", style = MaterialTheme.typography.labelSmall, color = extra.correct)
@@ -606,6 +614,33 @@ private fun SwipeCard(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Small link on the back of a card. Only this pill opens the page; the rest of the card still flips and swipes. */
+@Composable
+private fun LearnMoreLink(source: String, tint: Color, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = tint.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.35f)),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                "Learn more · $source",
+                style = MaterialTheme.typography.labelLarge,
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            AppIcon(R.drawable.ic_external, tint = tint, size = 16.dp)
         }
     }
 }

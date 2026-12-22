@@ -3,6 +3,7 @@ package com.sysdesign.app
 import com.sysdesign.app.data.content.EstimationContent
 import com.sysdesign.app.data.content.FlashcardDeck
 import com.sysdesign.app.data.content.GameContent
+import com.sysdesign.app.data.content.Glossary
 import com.sysdesign.app.data.content.LearnLibrary
 import com.sysdesign.app.data.content.QuestionLinks
 import com.sysdesign.app.data.content.QuestionReading
@@ -242,6 +243,26 @@ class LogicTest {
             assertTrue("Expected 1-2 links on ${q.id}", links.size in 1..2)
             assertEquals("Repeated link on ${q.id}", links.size, links.map { it.url }.toSet().size)
             links.forEach { assertTrue("Invalid URL ${it.url} on ${q.id}", it.url.startsWith("https://")) }
+        }
+    }
+
+    @Test fun everyFlashcardHasALearnMoreLink() {
+        FlashcardDeck.all.forEach { card ->
+            val term = Glossary.forCard(card)
+            assertTrue("No link for ${card.id} ${card.term}", term != null && term.url.startsWith("https://"))
+        }
+    }
+
+    @Test fun keyTermsAreFewAndDoNotRepeatTheQuestionLinks() {
+        fun page(url: String) = url.substringBefore('#')
+        Glossary.questionIds.forEach { id ->
+            assertTrue("Unknown question $id", id in QuestionBank.byId)
+            val terms = Glossary.forQuestion(id)
+            assertTrue("Expected 1-${Glossary.MAX_TERMS} terms on $id", terms.size in 1..Glossary.MAX_TERMS)
+            val pages = terms.map { page(it.url) }
+            assertEquals("Repeated page on $id", pages.size, pages.toSet().size)
+            val own = QuestionLinks.forQuestion(id).map { page(it.url) }.toSet()
+            assertTrue("Term repeats a question link on $id", pages.none { it in own })
         }
     }
 

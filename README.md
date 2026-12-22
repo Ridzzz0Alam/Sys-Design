@@ -14,6 +14,8 @@ Answer one question a day to keep your streak alive and review flashcards right 
 
 <img src="docs/screenshots/banner.png" alt="Sys Design app screens showing the home dashboard and daily question links plus flashcards and progress charts" width="100%" />
 
+**[Download the latest APK](https://github.com/Ridzzz0Alam/sysdesign/releases/latest)**
+
 </div>
 
 ---
@@ -117,7 +119,11 @@ Here is what comes inside the app.
 
 ## Install
 
-There is no pre-built APK download yet so you will need to build the app from source. Make sure you have Android Studio or the Android SDK command-line tools along with JDK 17 or newer plus a phone with USB or wireless debugging enabled.
+Download the APK from the [latest release](https://github.com/Ridzzz0Alam/sysdesign/releases/latest) on your phone, open it and allow the install when Android asks. It needs Android 8.0 or newer. The APK is debug-signed so Play Protect may warn about an unknown app.
+
+### Build from source
+
+Make sure you have Android Studio or the Android SDK command-line tools along with JDK 17 or newer plus a phone with USB or wireless debugging enabled.
 
 ```bash
 git clone https://github.com/Ridzzz0Alam/sysdesign.git
@@ -398,7 +404,7 @@ The sync payload schema lives in both the app (`data/remote/Sync.kt`) and the se
 
 ## Limitations and roadmap
 
-- This is a personal project that is debug-signed and not published on the Play Store without a packaged release yet.
+- This is a personal project that is debug-signed and not published on the Play Store.
 - The sync server is designed for a single user with one shared token.
 - External reading links require an internet connection and third-party pages can occasionally move or go offline.
 - Next up is hosting the sync server on Google Cloud Run backed by Neon.

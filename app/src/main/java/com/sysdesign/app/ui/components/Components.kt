@@ -50,13 +50,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.painterResource
@@ -102,20 +108,20 @@ fun BlueprintBackground(modifier: Modifier = Modifier, content: @Composable BoxS
     val onBg = MaterialTheme.colorScheme.onBackground
     CompositionLocalProvider(LocalContentColor provides onBg) {
         Box(modifier.fillMaxSize().background(bg)) {
-            Canvas(Modifier.fillMaxSize()) {
-                val step = 22.dp.toPx()
-                val radius = 1.1.dp.toPx()
-                val dotColor = extra.dot.copy(alpha = if (extra.isDark) 0.45f else 0.55f)
-                var y = step / 2f
-                while (y < size.height) {
-                    var x = step / 2f
-                    while (x < size.width) {
-                        drawCircle(dotColor, radius, Offset(x, y))
-                        x += step
-                    }
-                    y += step
-                }
-            }
+            Spacer(
+                Modifier.fillMaxSize().drawWithCache {
+                    // One dot on a small repeating tile: a single draw call per frame instead of ~1000 circles.
+                    val step = 22.dp.toPx().roundToInt().coerceAtLeast(1)
+                    val tile = ImageBitmap(step, step)
+                    androidx.compose.ui.graphics.Canvas(tile).drawCircle(
+                        Offset(step / 2f, step / 2f),
+                        1.1.dp.toPx(),
+                        Paint().apply { color = extra.dot.copy(alpha = if (extra.isDark) 0.45f else 0.55f) },
+                    )
+                    val dots = ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated))
+                    onDrawBehind { drawRect(dots) }
+                },
+            )
             content()
         }
     }

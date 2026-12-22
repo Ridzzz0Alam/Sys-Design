@@ -4,6 +4,7 @@ import com.sysdesign.app.data.content.EstimationContent
 import com.sysdesign.app.data.content.FlashcardDeck
 import com.sysdesign.app.data.content.GameContent
 import com.sysdesign.app.data.content.LearnLibrary
+import com.sysdesign.app.data.content.QuestionLinks
 import com.sysdesign.app.data.content.QuestionReading
 import com.sysdesign.app.data.content.RoadmapLinks
 import com.sysdesign.app.data.model.Difficulty
@@ -232,6 +233,16 @@ class LogicTest {
             assertTrue("No Learn topic for ${q.id}", QuestionReading.nodeFor(q.id) != null)
         }
         assertEquals(QuestionBank.all.map { it.id }.toSet(), QuestionReading.mappedQuestionIds)
+    }
+
+    @Test fun everyQuestionHasItsOwnLinks() {
+        assertEquals(QuestionBank.all.map { it.id }.toSet(), QuestionLinks.questionIds)
+        QuestionBank.all.forEach { q ->
+            val links = QuestionLinks.forQuestion(q.id)
+            assertTrue("Expected 1-2 links on ${q.id}", links.size in 1..2)
+            assertEquals("Repeated link on ${q.id}", links.size, links.map { it.url }.toSet().size)
+            links.forEach { assertTrue("Invalid URL ${it.url} on ${q.id}", it.url.startsWith("https://")) }
+        }
     }
 
     @Test fun roadmapMappingPointsAtRealLearnTopics() {
